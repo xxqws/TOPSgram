@@ -1467,7 +1467,7 @@ async function play(b){const id=b.dataset.play,m=cur&&cur.m.find(x=>x.id===id);i
 </script>
 <script>
 /* фоновые уведомления (Web Push) */
-const VAPID='BOyCe2PmiAofU61iSaAI6Aeq4RpZ6NTSRE9H8W0rjYFTOI5D1lc23_6yVnSpDxUjqoP16JSRAW9sPFRNVfY8PH8';
+const VAPID='BDZiQon9wmIU3J4zmjnWWGufeFdMeyzZ5acRKu170tqSjbHh5IZaD2y5_kW6qw2oucXvsuVNQMgTIzPlNb6x9Os';
 const canPush='serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
 const b64=s=>Uint8Array.from(atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/')),c=>c.charCodeAt(0));
 async function pushOn(){
