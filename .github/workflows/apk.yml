@@ -29,6 +29,7 @@ jobs:
           else
             echo "index.html not found in repo"; ls -la; exit 1
           fi
+          if [ -f icon.png ]; then cp icon.png /tmp/app/icon.png; else echo "icon.png not found - default icon"; fi
           cd /tmp/app
           echo '{"name":"app","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.0.0","@capacitor/android":"^6.0.0","@capacitor/app":"^6.0.0"},"devDependencies":{"@capacitor/cli":"^6.0.0"}}' > package.json
           echo '{"appId":"com.example.myapp","appName":"TO","webDir":"www"}' > capacitor.config.json
@@ -125,6 +126,76 @@ jobs:
                 clearInterval(regTimer);
               }
             }, 300);
+            // ---------- «Поделиться» из других приложений ----------
+            var shareBusy = false;
+            function ready() {
+              return typeof chats !== 'undefined' && chats.length &&
+                typeof uid !== 'undefined' && uid &&
+                typeof menu === 'function' && typeof compose === 'function' &&
+                performance.now() > 2500;
+            }
+            function readFiles(info) {
+              var out = [], CH = 786432, MAXB = 50 * 1024 * 1024, skipped = false;
+              for (var i = 0; i < info.files.length; i++) {
+                var f = info.files[i];
+                if (f.size > MAXB) { skipped = true; continue; }
+                var parts = [];
+                for (var off = 0; off < f.size; off += CH) {
+                  var b64 = window.AndroidTheme.shareChunk(i, off, Math.min(CH, f.size - off));
+                  var bin = atob(b64), u = new Uint8Array(bin.length);
+                  for (var j = 0; j < bin.length; j++) u[j] = bin.charCodeAt(j);
+                  parts.push(u);
+                }
+                out.push(new File(parts, f.name, { type: f.type }));
+              }
+              if (skipped && typeof toast === 'function') toast('Файл больше 50 МБ пропущен');
+              return out;
+            }
+            function offerShare(info, files) {
+              if (!files.length && !info.text) return;
+              var items = chats.map(function (c) {
+                return {
+                  ic: c.saved ? 'mark' : 'bub',
+                  l: esc(c.n),
+                  fn: function () {
+                    setTimeout(function () {
+                      open(c.id);
+                      setTimeout(function () {
+                        if (info.text) {
+                          var t = q('#t');
+                          if (t) { t.value = info.text; t.dispatchEvent(new Event('input', { bubbles: true })); }
+                        }
+                        if (files.length) compose(files);
+                      }, 200);
+                    }, 250);
+                  }
+                };
+              });
+              menu('Отправить в…', items);
+            }
+            window.__nativeShare = function () {
+              try {
+                if (shareBusy || !window.AndroidTheme || !window.AndroidTheme.shareInfo) return;
+                var raw = window.AndroidTheme.shareInfo();
+                if (!raw) return;
+                shareBusy = true;
+                var info = JSON.parse(raw);
+                var files = readFiles(info);
+                window.AndroidTheme.shareClear();
+                var tries = 0;
+                var timer = setInterval(function () {
+                  tries++;
+                  if (ready()) {
+                    clearInterval(timer); shareBusy = false;
+                    offerShare(info, files);
+                  } else if (tries > 90) {
+                    clearInterval(timer); shareBusy = false;
+                    if (typeof toast === 'function') toast('Войдите в аккаунт и поделитесь снова');
+                  }
+                }, 300);
+              } catch (e) { shareBusy = false; }
+            };
+            setInterval(function () { window.__nativeShare(); }, 1500);
           })();
           JSEOF
 
@@ -158,6 +229,18 @@ jobs:
           """
           s = s.replace('</manifest>', add + '</manifest>')
           s = s.replace('<activity', '<activity android:screenOrientation="portrait"', 1)
+          s = s.replace('</activity>', """
+              <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+              </intent-filter>
+              <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="*/*" />
+              </intent-filter>
+            </activity>""", 1)
           open(p, 'w', encoding='utf-8').write(s)
           PY
 
@@ -166,19 +249,171 @@ jobs:
           cat > android/app/src/main/java/com/example/myapp/MainActivity.java <<'JEOF'
           package com.example.myapp;
 
+          import android.content.ContentResolver;
+          import android.content.Intent;
+          import android.database.Cursor;
           import android.graphics.Color;
+          import android.net.Uri;
           import android.os.Bundle;
+          import android.provider.OpenableColumns;
+          import android.util.Base64;
           import android.view.View;
           import android.view.WindowManager;
           import android.webkit.JavascriptInterface;
+          import android.webkit.MimeTypeMap;
           import android.webkit.WebSettings;
           import android.webkit.WebView;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
+          import java.io.File;
+          import java.io.FileOutputStream;
+          import java.io.InputStream;
+          import java.io.RandomAccessFile;
+          import java.util.ArrayList;
+          import org.json.JSONArray;
+          import org.json.JSONObject;
 
           public class MainActivity extends BridgeActivity {
+            private final ArrayList<File> shareFiles = new ArrayList<File>();
+            private final ArrayList<String> shareNames = new ArrayList<String>();
+            private final ArrayList<String> shareTypes = new ArrayList<String>();
+            private String shareText = "";
+            private boolean sharePending = false;
+
+            private synchronized void clearShare() {
+              for (File f : shareFiles) {
+                try { f.delete(); } catch (Exception e) {}
+              }
+              shareFiles.clear();
+              shareNames.clear();
+              shareTypes.clear();
+              shareText = "";
+            }
+
+            private void handleShareIntent(Intent intent) {
+              if (intent == null) return;
+              String action = intent.getAction();
+              boolean one = Intent.ACTION_SEND.equals(action);
+              boolean many = Intent.ACTION_SEND_MULTIPLE.equals(action);
+              if (!one && !many) return;
+              final String text = intent.getStringExtra(Intent.EXTRA_TEXT);
+              final ArrayList<Uri> uris = new ArrayList<Uri>();
+              try {
+                if (one) {
+                  Uri u = (Uri) intent.getParcelableExtra(Intent.EXTRA_STREAM);
+                  if (u != null) uris.add(u);
+                } else {
+                  ArrayList<Uri> l = intent.getParcelableArrayListExtra(Intent.EXTRA_STREAM);
+                  if (l != null) uris.addAll(l);
+                }
+              } catch (Exception e) {}
+              intent.setAction(null);
+              new Thread(new Runnable() {
+                public void run() {
+                  ArrayList<File> files = new ArrayList<File>();
+                  ArrayList<String> names = new ArrayList<String>();
+                  ArrayList<String> types = new ArrayList<String>();
+                  ContentResolver cr = getContentResolver();
+                  int i = 0;
+                  for (Uri u : uris) {
+                    i++;
+                    try {
+                      String type = cr.getType(u);
+                      if (type == null) type = "application/octet-stream";
+                      String name = null;
+                      Cursor c = cr.query(u, new String[] { OpenableColumns.DISPLAY_NAME }, null, null, null);
+                      if (c != null) {
+                        try { if (c.moveToFirst()) name = c.getString(0); } finally { c.close(); }
+                      }
+                      if (name == null || name.length() == 0) {
+                        String ext = MimeTypeMap.getSingleton().getExtensionFromMimeType(type);
+                        name = "file" + i + (ext != null ? "." + ext : "");
+                      }
+                      File out = new File(getCacheDir(), "share_" + System.currentTimeMillis() + "_" + i);
+                      InputStream in = cr.openInputStream(u);
+                      if (in == null) continue;
+                      FileOutputStream os = new FileOutputStream(out);
+                      byte[] buf = new byte[65536];
+                      int n;
+                      while ((n = in.read(buf)) > 0) os.write(buf, 0, n);
+                      os.close();
+                      in.close();
+                      files.add(out);
+                      names.add(name);
+                      types.add(type);
+                    } catch (Exception e) {}
+                  }
+                  boolean pending;
+                  synchronized (MainActivity.this) {
+                    clearShare();
+                    shareFiles.addAll(files);
+                    shareNames.addAll(names);
+                    shareTypes.addAll(types);
+                    shareText = text == null ? "" : text;
+                    sharePending = (text != null && text.length() > 0) || !files.isEmpty();
+                    pending = sharePending;
+                  }
+                  if (pending) {
+                    runOnUiThread(new Runnable() {
+                      public void run() {
+                        try {
+                          getBridge().getWebView().evaluateJavascript("window.__nativeShare && window.__nativeShare()", null);
+                        } catch (Exception e) {}
+                      }
+                    });
+                  }
+                }
+              }).start();
+            }
+
             public class ThemeBridge {
+              @JavascriptInterface
+              public String shareInfo() {
+                synchronized (MainActivity.this) {
+                  if (!sharePending) return "";
+                  sharePending = false;
+                  try {
+                    JSONObject o = new JSONObject();
+                    o.put("text", shareText);
+                    JSONArray a = new JSONArray();
+                    for (int i = 0; i < shareFiles.size(); i++) {
+                      JSONObject f = new JSONObject();
+                      f.put("name", shareNames.get(i));
+                      f.put("type", shareTypes.get(i));
+                      f.put("size", shareFiles.get(i).length());
+                      a.put(f);
+                    }
+                    o.put("files", a);
+                    return o.toString();
+                  } catch (Exception e) {
+                    return "";
+                  }
+                }
+              }
+
+              @JavascriptInterface
+              public String shareChunk(int i, int off, int len) {
+                try {
+                  File f;
+                  synchronized (MainActivity.this) { f = shareFiles.get(i); }
+                  RandomAccessFile r = new RandomAccessFile(f, "r");
+                  byte[] b = new byte[len];
+                  r.seek(off);
+                  int read = r.read(b);
+                  r.close();
+                  if (read <= 0) return "";
+                  return Base64.encodeToString(b, 0, read, Base64.NO_WRAP);
+                } catch (Exception e) {
+                  return "";
+                }
+              }
+
+              @JavascriptInterface
+              public void shareClear() {
+                clearShare();
+              }
+
               @JavascriptInterface
               public void setSecure(final boolean on) {
                 runOnUiThread(new Runnable() {
@@ -218,13 +453,146 @@ jobs:
               st.setDisplayZoomControls(false);
               wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
               wv.addJavascriptInterface(new ThemeBridge(), "AndroidTheme");
+              handleShareIntent(getIntent());
+            }
+
+            @Override
+            protected void onNewIntent(Intent intent) {
+              super.onNewIntent(intent);
+              setIntent(intent);
+              handleShareIntent(intent);
             }
           }
           JEOF
+          
+          # иконка и заставка из icon.png
+          pip install pillow numpy
+          cat > /tmp/gen_icons.py <<'GEOF'
+          import os, re, glob, sys
+          import numpy as np
+          from PIL import Image
+
+          SRC = '/tmp/app/icon.png'
+          RES = '/tmp/app/android/app/src/main/res'
+          if not os.path.exists(SRC):
+              print('icon.png not found - skipping icons'); sys.exit(0)
+
+          im = Image.open(SRC).convert('RGB')
+          a = np.asarray(im).astype(np.float32)
+          lum = 0.299 * a[..., 0] + 0.587 * a[..., 1] + 0.114 * a[..., 2]
+
+          # 1. рамка скруглённого квадрата (снаружи чёрный)
+          ys, xs = np.where(lum > 6)
+          x0, x1, y0, y1 = xs.min(), xs.max() + 1, ys.min(), ys.max() + 1
+          side = min(x1 - x0, y1 - y0)
+          cx, cy = (x0 + x1) // 2, (y0 + y1) // 2
+          box = (cx - side // 2, cy - side // 2, cx - side // 2 + side, cy - side // 2 + side)
+          sq = im.crop(box)
+          sqa = np.asarray(sq).astype(np.float32)
+          sql = 0.299 * sqa[..., 0] + 0.587 * sqa[..., 1] + 0.114 * sqa[..., 2]
+
+          # цвет фона иконки: угол внутри квадрата
+          bgc = tuple(int(v) for v in sqa[int(side * 0.5), int(side * 0.08)])
+          bgl = float(sql[int(side * 0.5), int(side * 0.08)])
+          bg_hex = '#%02X%02X%02X' % bgc
+          print('square', box, 'bg', bg_hex)
+
+          # 2. прозрачные углы для обычной иконки
+          alpha = np.clip((sql - 2) * 40, 0, 255).astype(np.uint8)
+          legacy = sq.convert('RGBA'); legacy.putalpha(Image.fromarray(alpha))
+
+          # круглая иконка
+          def circle(img):
+              m = Image.new('L', img.size, 0)
+              from PIL import ImageDraw
+              ImageDraw.Draw(m).ellipse((0, 0, img.size[0] - 1, img.size[1] - 1), fill=255)
+              r = img.convert('RGBA'); r.putalpha(m); return r
+          round_src = circle(sq)
+
+          # 3. логотип (TO + подпись) как прозрачный слой
+          m = int(side * 0.12)
+          inner = np.zeros_like(sql); inner[m:-m, m:-m] = 1
+          tl = float(np.percentile(sql[inner > 0], 99.7))
+          tcol = sqa[(sql >= tl - 6) & (inner > 0)].mean(axis=0)
+          al = np.clip((sql - bgl - 4) / max(tl - bgl - 4, 1), 0, 1) * inner
+          al[al < 0.04] = 0
+          logo = np.zeros((side, side, 4), np.uint8)
+          logo[..., 0:3] = tcol.astype(np.uint8)
+          logo[..., 3] = (al * 255).astype(np.uint8)
+          logo = Image.fromarray(logo, 'RGBA')
+          lb = logo.getchannel('A').point(lambda v: 255 if v > 12 else 0).getbbox()
+          logo = logo.crop(lb)
+          print('logo bbox', lb)
+
+          def place(canvas_w, canvas_h, width_frac, bgcolor=None):
+              s = (canvas_w * width_frac) / logo.size[0]
+              lg = logo.resize((max(1, int(logo.size[0] * s)), max(1, int(logo.size[1] * s))), Image.LANCZOS)
+              base = Image.new('RGBA', (canvas_w, canvas_h), bgcolor or (0, 0, 0, 0))
+              base.alpha_composite(lg, ((canvas_w - lg.size[0]) // 2, (canvas_h - lg.size[1]) // 2))
+              return base
+
+          dens = {'mdpi': 1, 'hdpi': 1.5, 'xhdpi': 2, 'xxhdpi': 3, 'xxxhdpi': 4}
+          for d, k in dens.items():
+              folder = os.path.join(RES, 'mipmap-' + d)
+              os.makedirs(folder, exist_ok=True)
+              n = int(48 * k)
+              legacy.resize((n, n), Image.LANCZOS).save(os.path.join(folder, 'ic_launcher.png'))
+              round_src.resize((n, n), Image.LANCZOS).save(os.path.join(folder, 'ic_launcher_round.png'))
+              f = int(108 * k)
+              place(f, f, 0.50).save(os.path.join(folder, 'tos_foreground.png'))
+
+          # адаптивная иконка
+          os.makedirs(os.path.join(RES, 'values'), exist_ok=True)
+          open(os.path.join(RES, 'values', 'tos_icon_bg.xml'), 'w').write(
+              '<?xml version="1.0" encoding="utf-8"?>\n<resources>\n  <color name="tos_icon_bg">%s</color>\n</resources>\n' % bg_hex)
+          ad = os.path.join(RES, 'mipmap-anydpi-v26'); os.makedirs(ad, exist_ok=True)
+          xml = ('<?xml version="1.0" encoding="utf-8"?>\n'
+                 '<adaptive-icon xmlns:android="http://schemas.android.com/apk/res/android">\n'
+                 '  <background android:drawable="@color/tos_icon_bg"/>\n'
+                 '  <foreground android:drawable="@mipmap/tos_foreground"/>\n'
+                 '</adaptive-icon>\n')
+          for n in ('ic_launcher.xml', 'ic_launcher_round.xml'):
+              open(os.path.join(ad, n), 'w').write(xml)
+
+          # 4. заставка (картинки для Android до 12) и цвет заставки Android 12+
+          cnt = 0
+          for p in glob.glob(os.path.join(RES, 'drawable*', 'splash.png')):
+              w, h = Image.open(p).size
+              sp = place(w, h, 0.40 * min(w, h) / w, bgcolor=bgc + (255,))
+              sp.convert('RGB').save(p); cnt += 1
+          print('splash files:', cnt)
+
+          st = os.path.join(RES, 'values', 'styles.xml')
+          if os.path.exists(st):
+              s = open(st, encoding='utf-8').read()
+              mm = re.search(r'<style name="AppTheme\.NoActionBarLaunch"[^>]*parent="Theme\.SplashScreen"[^>]*>', s)
+              if mm and 'windowSplashScreenBackground' not in s:
+                  s = s[:mm.end()] + '\n        <item name="windowSplashScreenBackground">%s</item>' % bg_hex + s[mm.end():]
+                  open(st, 'w', encoding='utf-8').write(s)
+                  print('splash bg patched')
+          GEOF
+          python3 /tmp/gen_icons.py
 
       - name: Build debug APK
         working-directory: /tmp/app/android
         run: ./gradlew assembleDebug
+
+      - name: Pad APK to target size
+        working-directory: /tmp/app/android
+        env:
+          TARGET_MB: "50"
+        run: |
+          APK=app/build/outputs/apk/debug/app-debug.apk
+          CUR=$(stat -c%s "$APK")
+          TARGET=$((TARGET_MB * 1000000))
+          echo "APK before padding: $CUR bytes, target: $TARGET bytes"
+          if [ "$CUR" -lt "$TARGET" ]; then
+            mkdir -p app/src/main/assets
+            PADKB=$(( (TARGET - CUR) / 1024 ))
+            head -c $((PADKB * 1024)) /dev/urandom > app/src/main/assets/pad.bin
+            ./gradlew assembleDebug
+          fi
+          ls -l "$APK"
 
       - uses: actions/upload-artifact@v4
         with:
