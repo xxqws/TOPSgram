@@ -90,6 +90,8 @@ jobs:
             }
             function onBack() {
               try {
+                // 0. идёт запись голосового -> отмена
+                if (typeof rec !== 'undefined' && rec && typeof stopRec === 'function') { stopRec(0); return; }
                 var app = q('#app');
                 // 1. диалог подтверждения
                 if (has('#dlg', 'on')) { rm('#dlg', 'on'); return; }
@@ -315,10 +317,131 @@ jobs:
           #msgs, #rows, #cts, .pane { overscroll-behavior-y: contain; }
           SCEOF
 
+          # голосовые: исправления и оформление
+          cat > www/voice.js <<'VJEOF'
+          /* Голосовые: исправления записи и воспроизведения */
+          (function () {
+            if (typeof document === 'undefined') return;
+            var starting = false, cancelled = false, playTok = 0;
+            var STALE = 45 * 60 * 1000;
+
+            function pauseAudio() {
+              try { if (typeof AUD !== 'undefined' && AUD && !AUD.paused) AUD.pause(); } catch (e) {}
+            }
+            function recNow() { return (typeof rec !== 'undefined') ? rec : null; }
+            function say(t) { if (typeof toast === 'function') toast(t); }
+
+            // ---------- запись ----------
+            if (typeof startRec === 'function' && !startRec.__v) {
+              var _s = startRec;
+              startRec = async function () {
+                // второе нажатие, пока ждём разрешение микрофона, раньше запускало вторую запись
+                if (starting || recNow()) return;
+                starting = true; cancelled = false;
+                pauseAudio();                       // не пишем поверх воспроизведения
+                try { await _s.apply(this, arguments); } finally { starting = false; }
+                var r = recNow();
+                if (!r) return;
+                if (cancelled) { cancelled = false; stopRec(0); return; }   // отменили, пока ждали
+                r.cap = setTimeout(function () {    // ограничение 10 минут
+                  if (recNow() === r) { say('Лимит записи: 10 минут'); stopRec(1); }
+                }, 600000);
+              };
+              startRec.__v = true;
+            }
+
+            if (typeof stopRec === 'function' && !stopRec.__v) {
+              var _p = stopRec;
+              stopRec = function (send) {
+                if (starting && !recNow()) { cancelled = true; return; }
+                var r = recNow();
+                if (r) {
+                  clearTimeout(r.cap);
+                  if (send && Date.now() - r.t0 <= 600) say('Слишком короткое сообщение');
+                }
+                var res = _p.apply(this, arguments);
+                // если рекордер уже остановлен, onstop не придёт и микрофон остался бы включён
+                if (r) {
+                  try {
+                    if (r.mr && r.mr.state === 'inactive' && r.st) r.st.getTracks().forEach(function (t) { t.stop(); });
+                  } catch (e) {}
+                }
+                return res;
+              };
+              stopRec.__v = true;
+            }
+
+            // ---------- воспроизведение ----------
+            var _pl = window.play;
+            if (typeof _pl === 'function' && !_pl.__v) {
+              window.play = async function (b) {
+                var tok = ++playTok, m = null;
+                try {
+                  var id = b && b.dataset && b.dataset.play;
+                  if (typeof cur !== 'undefined' && cur) m = cur.m.find(function (x) { return String(x.id) === String(id); }) || null;
+                  var playing = m && typeof AUD !== 'undefined' && AUD && typeof AUDID !== 'undefined' && String(AUDID) === String(id);
+                  if (m && m.path && !playing && typeof SB !== 'undefined') {
+                    var blob = m.url && /^blob:/.test(m.url);
+                    var stale = !m.url || (!blob && (!m.urlAt || Date.now() - m.urlAt > STALE));
+                    if (stale) {
+                      // ссылка из хранилища живёт час — обновляем, иначе через час «Не удалось воспроизвести»
+                      var r = await SB.storage.from('voice').createSignedUrl(m.path, 3600);
+                      if (tok !== playTok) return;
+                      if (r && !r.error && r.data) { m.url = r.data.signedUrl; m.urlAt = Date.now(); }
+                      else if (!m.url) { say('Не удалось загрузить'); return; }
+                    }
+                  }
+                } catch (e) {}
+                // пока грузилась ссылка, нажали другое сообщение — играет только последнее
+                if (tok !== playTok) return;
+                var res = await _pl.call(this, b);
+                try {
+                  var a = (typeof AUD !== 'undefined') ? AUD : null;
+                  if (a && !a.__v) {
+                    a.__v = 1;
+                    a.addEventListener('error', function () {
+                      try { a.pause(); } catch (e) {}
+                      if (m && m.url && !/^blob:/.test(m.url)) { m.url = null; m.urlAt = 0; }
+                      say('Не удалось воспроизвести');
+                    });
+                  }
+                } catch (e) {}
+                return res;
+              };
+              window.play.__v = true;
+            }
+          })();
+          VJEOF
+          cat > www/voice.css <<'VCEOF'
+          /* ===== Голосовые · Material 3 Expressive ===== */
+          html body #app#app#app .vc { display: flex; align-items: center; gap: 12px; min-width: min(256px, 64vw); padding: 4px 2px 2px; }
+          html body #app#app#app .vc button {
+            position: relative; flex: none; width: 48px; height: 48px; border: 0; border-radius: 24px; box-shadow: none;
+            transition: border-radius .55s cubic-bezier(.34, 1.56, .64, 1), scale .35s cubic-bezier(.34, 1.56, .64, 1), background-color .25s, color .25s;
+          }
+          html body #app#app#app .vc button svg { width: 24px; height: 24px; }
+          html body #app#app#app .vc button.pl { border-radius: 16px; }
+          html body #app#app#app .vc button:active { transform: none; scale: .9; border-radius: 14px; }
+          html body #app#app#app .wv { flex: 1; min-width: 0; height: 36px; gap: 0; align-items: center; justify-content: space-between; }
+          html body #app#app#app .wv s { flex: none; width: 3px; min-height: 6px; border-radius: 3px; opacity: .42; }
+          html body #app#app#app .wv s.on { opacity: 1; }
+          html body #app#app#app .vc > span { min-width: 36px; font-size: 13px; font-weight: 600; letter-spacing: .2px; text-align: right; font-variant-numeric: tabular-nums; }
+
+          /* панель записи */
+          html body #app#app#app #chat .recb { height: 48px; padding: 0 6px 0 18px; gap: 12px; border: 0; border-radius: 24px; background: var(--sf3); box-shadow: none; }
+          html body #app#app#app #chat .recb #rect { min-width: 42px; font-size: 15px; font-weight: 700; }
+          html body #app#app#app #chat .recb .rvz { height: 36px; gap: 3px; }
+          html body #app#app#app #chat .recb .rvz u { border-radius: 3px; }
+          html body #app#app#app #chat .recb #rcx {
+            height: 36px; padding: 0 16px; border: 0; border-radius: 18px; font-size: 14px; font-weight: 700;
+            color: #ff6b6f; background: color-mix(in srgb, #ff5a5f 16%, transparent);
+          }
+          VCEOF
+
           python3 - <<'PY'
           p = 'www/index.html'
           s = open(p, encoding='utf-8').read()
-          tag = '<link rel="stylesheet" href="smooth.css"><script src="native.js"></script><script src="smooth.js"></script>'
+          tag = '<link rel="stylesheet" href="smooth.css"><link rel="stylesheet" href="voice.css"><script src="native.js"></script><script src="smooth.js"></script><script src="voice.js"></script>'
           i = s.lower().rfind('</body>')
           s = s[:i] + tag + s[i:] if i != -1 else s + tag
           open(p, 'w', encoding='utf-8').write(s)
