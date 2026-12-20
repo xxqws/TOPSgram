@@ -199,10 +199,126 @@ jobs:
           })();
           JSEOF
 
+          # плавность: исправления рывков
+          cat > www/smooth.js <<'SMEOF'
+          /* Плавность: обновления без перерисовки всего чата и без скачков прокрутки */
+          (function () {
+            function slice(a) { return Array.prototype.slice.call(a); }
+
+            // подпись узла без служебных анимационных пометок
+            function sig(el) {
+              return el.outerHTML
+                .replace(/ data-mo="1"/g, '')
+                .replace(/--i:\d+;?/g, '')
+                .replace(/ style=""/g, '')
+                .replace(/ mo-in\b/g, '')
+                .replace(/ class=""/g, '');
+            }
+            function keyOf(el) {
+              var d = el.dataset;
+              if (d && d.id) return 'i' + d.id;
+              return 'x' + String(el.className || '').replace(/\bmo-in\b/g, '').trim() + '|' + String(el.textContent || '').slice(0, 60);
+            }
+
+            // после полной перерисовки возвращаем прежние узлы, если они не изменились
+            function reuse(box, old) {
+              if (!old.length || old[0].parentNode === box) return 0; // контейнер не трогали
+              var map = new Map(), kept = 0;
+              old.forEach(function (o) {
+                var k = keyOf(o), a = map.get(k);
+                if (a) a.push(o); else map.set(k, [o]);
+              });
+              slice(box.children).forEach(function (n) {
+                var a = map.get(keyOf(n));
+                if (!a || !a.length) return;
+                var o = a[0];
+                if (sig(o) === sig(n)) { a.shift(); n.replaceWith(o); kept++; }
+              });
+              return kept;
+            }
+
+            var api = { sig: sig, keyOf: keyOf, reuse: reuse };
+            if (typeof module !== 'undefined' && module.exports) module.exports = api;
+            if (typeof document === 'undefined') return;
+
+            // ---------- чат ----------
+            if (typeof msgs === 'function' && !msgs.__smooth) {
+              var _m = msgs;
+              msgs = function (fresh) {
+                var box = document.getElementById('msgs');
+                if (!box || typeof cur === 'undefined' || !cur) return _m.apply(this, arguments);
+                var same = box.dataset.c === String(cur.id);
+                if (!same) return _m.apply(this, arguments);
+                var top = box.scrollTop, h0 = box.scrollHeight, ch = box.clientHeight;
+                var last = cur.m && cur.m[cur.m.length - 1];
+                var mine = !!(fresh && last && last.k !== 'in');
+                var near = (h0 - top - ch) < 140;
+                var old = slice(box.children);
+                var res = _m.apply(this, arguments);
+                try {
+                  reuse(box, old);
+                  var grow = box.scrollHeight - h0;
+                  if ((near || mine && (h0 - top - ch) < 400) && grow > 2 && grow < 700 && !document.hidden) {
+                    // новое сообщение: не прыгаем вниз, а плавно подъезжаем
+                    box.scrollTop = top;
+                    box.scrollTo({ top: box.scrollHeight - box.clientHeight, behavior: 'smooth' });
+                  }
+                } catch (e) {}
+                return res;
+              };
+              msgs.__smooth = true;
+            }
+
+            // ---------- список чатов и контакты ----------
+            if (typeof renderList === 'function' && !renderList.__smooth) {
+              var _r = renderList;
+              renderList = function () {
+                var rows = document.getElementById('rows'), cts = document.getElementById('cts');
+                var oRows = rows ? slice(rows.children) : [], oCts = cts ? slice(cts.children) : [];
+                var res = _r.apply(this, arguments);
+                try { if (rows) reuse(rows, oRows); if (cts) reuse(cts, oCts); } catch (e) {}
+                return res;
+              };
+              renderList.__smooth = true;
+            }
+
+            // ---------- облегчаем стеклянные панели (без saturate и с меньшим размытием) ----------
+            var GLASS = 'nav.tabs, .tb, #chat .inp, #chat #at, #chat .emj, .pm, .rxs';
+            var gq = 0;
+            function lite() {
+              gq = 0;
+              try {
+                slice(document.querySelectorAll(GLASS)).forEach(function (el) {
+                  el.style.removeProperty('backdrop-filter');
+                  el.style.removeProperty('-webkit-backdrop-filter');
+                  var v = getComputedStyle(el).backdropFilter || getComputedStyle(el).webkitBackdropFilter;
+                  if (v && v !== 'none') {
+                    var m = /blur\((\d+(?:\.\d+)?)px/.exec(v), px = m ? Math.min(parseFloat(m[1]), 10) : 10;
+                    el.style.setProperty('backdrop-filter', 'blur(' + px + 'px)', 'important');
+                    el.style.setProperty('-webkit-backdrop-filter', 'blur(' + px + 'px)', 'important');
+                  }
+                });
+              } catch (e) {}
+            }
+            function schedule() { if (!gq) gq = requestAnimationFrame(lite); }
+            try {
+              new MutationObserver(schedule).observe(document.documentElement, { attributes: true });
+              var app = document.getElementById('app');
+              if (app) new MutationObserver(schedule).observe(app, { attributes: true, attributeFilter: ['class'] });
+            } catch (e) {}
+            window.addEventListener('load', function () { setTimeout(lite, 600); });
+          })();
+          SMEOF
+          cat > www/smooth.css <<'SCEOF'
+          html, body { overscroll-behavior: none; }
+          #app * { -webkit-tap-highlight-color: transparent; }
+          #msgs, #rows, #cts, .pane { overscroll-behavior-y: contain; }
+          SCEOF
+
           python3 - <<'PY'
           p = 'www/index.html'
           s = open(p, encoding='utf-8').read()
-          tag = '<script src="native.js"></script>'
+          tag = '<link rel="stylesheet" href="smooth.css"><script src="native.js"></script><script src="smooth.js"></script>'
           i = s.lower().rfind('</body>')
           s = s[:i] + tag + s[i:] if i != -1 else s + tag
           open(p, 'w', encoding='utf-8').write(s)
