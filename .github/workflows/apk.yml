@@ -30,21 +30,29 @@ jobs:
             echo "index.html not found in repo"; ls -la; exit 1
           fi
           cd /tmp/app
-          echo '{"name":"app","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.0.0","@capacitor/android":"^6.0.0"},"devDependencies":{"@capacitor/cli":"^6.0.0"}}' > package.json
+          echo '{"name":"app","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.0.0","@capacitor/android":"^6.0.0","@capacitor/app":"^6.0.0"},"devDependencies":{"@capacitor/cli":"^6.0.0"}}' > package.json
           echo '{"appId":"com.example.myapp","appName":"TO","webDir":"www"}' > capacitor.config.json
 
-          # скрипт: красит статус-бар и панель навигации в цвет мессенджера (--bg)
-          cat > www/bars.js <<'JSEOF'
+          # скрипт: цвет баров + кнопка «Назад»
+          cat > www/native.js <<'JSEOF'
           (function () {
+            // ---------- цвет статус-бара и панели навигации ----------
             var cv = document.createElement('canvas');
             cv.width = cv.height = 1;
             var cx = cv.getContext('2d', { willReadFrequently: true });
             var probe = document.createElement('div');
             probe.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;pointer-events:none;background:var(--bg)';
             var last = '';
+          // true = запретить скриншоты и запись экрана
+          var SECURE_ALWAYS = false;
+          var secureSent = false;
             function apply() {
               try {
                 if (!window.AndroidTheme) return;
+              if (!secureSent) {
+                secureSent = true;
+                try { window.AndroidTheme.setSecure(SECURE_ALWAYS); } catch (e) {}
+              }
                 if (!probe.parentNode) document.documentElement.appendChild(probe);
                 var col = getComputedStyle(probe).backgroundColor;
                 cx.clearRect(0, 0, 1, 1);
@@ -69,13 +77,61 @@ jobs:
             });
             window.addEventListener('load', apply);
             setInterval(apply, 700);
+
+            // ---------- кнопка «Назад» ----------
+            function q(s) { return document.querySelector(s); }
+            function has(s, c) { var e = q(s); return !!(e && e.classList.contains(c)); }
+            function rm(s, c) { var e = q(s); if (e) e.classList.remove(c); }
+            function plugins() { return window.Capacitor && window.Capacitor.Plugins; }
+            function minimize() {
+              var P = plugins();
+              if (P && P.App && P.App.minimizeApp) P.App.minimizeApp();
+            }
+            function onBack() {
+              try {
+                var app = q('#app');
+                // 1. диалог подтверждения
+                if (has('#dlg', 'on')) { rm('#dlg', 'on'); return; }
+                // 2. шторка / всплывающее меню
+                if (app && (app.classList.contains('sh') || app.classList.contains('pp'))) {
+                  app.classList.remove('sh', 'pp');
+                  if (document.activeElement) document.activeElement.blur();
+                  return;
+                }
+                // 3. панель настроек
+                if (has('#sp', 'on')) {
+                  if (typeof closeSP === 'function') closeSP(); else rm('#sp', 'on');
+                  return;
+                }
+                // 4. профиль
+                if (has('#prof', 'on')) { rm('#prof', 'on'); return; }
+                // 5. открытый чат -> список чатов
+                if (app && app.classList.contains('open')) {
+                  if (typeof back === 'function') back();
+                  else { app.classList.remove('open'); rm('#chat', 'eo'); }
+                  return;
+                }
+                // 6. главный экран -> свернуть приложение
+                minimize();
+              } catch (e) { minimize(); }
+            }
+            var reg = false;
+            var regTimer = setInterval(function () {
+              if (reg) { clearInterval(regTimer); return; }
+              var P = plugins();
+              if (P && P.App && P.App.addListener) {
+                reg = true;
+                P.App.addListener('backButton', onBack);
+                clearInterval(regTimer);
+              }
+            }, 300);
           })();
           JSEOF
 
           python3 - <<'PY'
           p = 'www/index.html'
           s = open(p, encoding='utf-8').read()
-          tag = '<script src="bars.js"></script>'
+          tag = '<script src="native.js"></script>'
           i = s.lower().rfind('</body>')
           s = s[:i] + tag + s[i:] if i != -1 else s + tag
           open(p, 'w', encoding='utf-8').write(s)
@@ -85,20 +141,54 @@ jobs:
           npx cap add android
           npx cap sync android
 
-          # нативная часть: метод setBars, который вызывает скрипт выше
+          # разрешения: камера, микрофон, файлы/медиа
+          python3 - <<'PY'
+          p = 'android/app/src/main/AndroidManifest.xml'
+          s = open(p, encoding='utf-8').read()
+          add = """
+              <uses-permission android:name="android.permission.CAMERA" />
+              <uses-permission android:name="android.permission.RECORD_AUDIO" />
+              <uses-permission android:name="android.permission.MODIFY_AUDIO_SETTINGS" />
+              <uses-permission android:name="android.permission.READ_MEDIA_IMAGES" />
+              <uses-permission android:name="android.permission.READ_MEDIA_VIDEO" />
+              <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
+              <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE" android:maxSdkVersion="32" />
+              <uses-feature android:name="android.hardware.camera" android:required="false" />
+              <uses-feature android:name="android.hardware.microphone" android:required="false" />
+          """
+          s = s.replace('</manifest>', add + '</manifest>')
+          s = s.replace('<activity', '<activity android:screenOrientation="portrait"', 1)
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+
+          # нативная часть: метод setBars для цвета баров
           mkdir -p android/app/src/main/java/com/example/myapp
           cat > android/app/src/main/java/com/example/myapp/MainActivity.java <<'JEOF'
           package com.example.myapp;
 
           import android.graphics.Color;
           import android.os.Bundle;
+          import android.view.View;
+          import android.view.WindowManager;
           import android.webkit.JavascriptInterface;
+          import android.webkit.WebSettings;
+          import android.webkit.WebView;
           import androidx.core.view.WindowCompat;
           import androidx.core.view.WindowInsetsControllerCompat;
           import com.getcapacitor.BridgeActivity;
 
           public class MainActivity extends BridgeActivity {
             public class ThemeBridge {
+              @JavascriptInterface
+              public void setSecure(final boolean on) {
+                runOnUiThread(new Runnable() {
+                  public void run() {
+                    if (on) getWindow().setFlags(WindowManager.LayoutParams.FLAG_SECURE, WindowManager.LayoutParams.FLAG_SECURE);
+                    else getWindow().clearFlags(WindowManager.LayoutParams.FLAG_SECURE);
+                  }
+                });
+              }
+
               @JavascriptInterface
               public void setBars(final String hex, final boolean light) {
                 runOnUiThread(new Runnable() {
@@ -120,7 +210,14 @@ jobs:
             @Override
             public void onCreate(Bundle savedInstanceState) {
               super.onCreate(savedInstanceState);
-              getBridge().getWebView().addJavascriptInterface(new ThemeBridge(), "AndroidTheme");
+              WebView wv = getBridge().getWebView();
+              WebSettings st = wv.getSettings();
+              st.setTextZoom(100);
+              st.setSupportZoom(false);
+              st.setBuiltInZoomControls(false);
+              st.setDisplayZoomControls(false);
+              wv.setOverScrollMode(View.OVER_SCROLL_NEVER);
+              wv.addJavascriptInterface(new ThemeBridge(), "AndroidTheme");
             }
           }
           JEOF
