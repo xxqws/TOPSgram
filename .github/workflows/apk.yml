@@ -27,7 +27,15 @@ jobs:
           elif [ -f index.html ]; then
             cp index.html /tmp/app/www/index.html
           else
-            echo "index.html not found in repo"; ls -la; exit 1
+            # файл мог называться index__18_.html, index (18).html и т.п.
+            HTML=$(ls -1 index*.html 2>/dev/null | head -n 1)
+            [ -z "$HTML" ] && HTML=$(ls -1 *.html 2>/dev/null | head -n 1)
+            if [ -n "$HTML" ]; then
+              echo "Using $HTML as index.html"
+              cp "$HTML" /tmp/app/www/index.html
+            else
+              echo "html file not found in repo"; ls -la; exit 1
+            fi
           fi
           if [ -f icon.png ]; then cp icon.png /tmp/app/icon.png; else echo "icon.png not found - default icon"; fi
           cd /tmp/app
@@ -833,7 +841,9 @@ jobs:
           fi
           ls -l "$APK"
 
-      - uses: actions/upload-artifact@v4
+      # APK выкладывается напрямую, без ZIP: скачивается готовый app-debug.apk
+      - uses: actions/upload-artifact@v7
         with:
-          name: app-debug
           path: /tmp/app/android/app/build/outputs/apk/debug/app-debug.apk
+          archive: false
+          if-no-files-found: error
