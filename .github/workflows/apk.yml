@@ -32,9 +32,98 @@ jobs:
           cd /tmp/app
           echo '{"name":"app","version":"1.0.0","private":true,"dependencies":{"@capacitor/core":"^6.0.0","@capacitor/android":"^6.0.0"},"devDependencies":{"@capacitor/cli":"^6.0.0"}}' > package.json
           echo '{"appId":"com.example.myapp","appName":"TO","webDir":"www"}' > capacitor.config.json
+
+          # скрипт: красит статус-бар и панель навигации в цвет мессенджера (--bg)
+          cat > www/bars.js <<'JSEOF'
+          (function () {
+            var cv = document.createElement('canvas');
+            cv.width = cv.height = 1;
+            var cx = cv.getContext('2d', { willReadFrequently: true });
+            var probe = document.createElement('div');
+            probe.style.cssText = 'position:fixed;left:-9999px;top:0;width:1px;height:1px;pointer-events:none;background:var(--bg)';
+            var last = '';
+            function apply() {
+              try {
+                if (!window.AndroidTheme) return;
+                if (!probe.parentNode) document.documentElement.appendChild(probe);
+                var col = getComputedStyle(probe).backgroundColor;
+                cx.clearRect(0, 0, 1, 1);
+                cx.fillStyle = '#000000';
+                cx.fillStyle = col;
+                cx.fillRect(0, 0, 1, 1);
+                var d = cx.getImageData(0, 0, 1, 1).data;
+                if (d[3] < 250) return;
+                var hex = '#' + [d[0], d[1], d[2]].map(function (v) {
+                  return ('0' + v.toString(16)).slice(-2);
+                }).join('');
+                if (hex === last) return;
+                last = hex;
+                var lum = (0.299 * d[0] + 0.587 * d[1] + 0.114 * d[2]) / 255;
+                window.AndroidTheme.setBars(hex, lum > 0.6);
+              } catch (e) {}
+            }
+            new MutationObserver(apply).observe(document.documentElement, { attributes: true });
+            document.addEventListener('DOMContentLoaded', function () {
+              if (document.body) new MutationObserver(apply).observe(document.body, { attributes: true });
+              apply();
+            });
+            window.addEventListener('load', apply);
+            setInterval(apply, 700);
+          })();
+          JSEOF
+
+          python3 - <<'PY'
+          p = 'www/index.html'
+          s = open(p, encoding='utf-8').read()
+          tag = '<script src="bars.js"></script>'
+          i = s.lower().rfind('</body>')
+          s = s[:i] + tag + s[i:] if i != -1 else s + tag
+          open(p, 'w', encoding='utf-8').write(s)
+          PY
+
           npm install
           npx cap add android
           npx cap sync android
+
+          # нативная часть: метод setBars, который вызывает скрипт выше
+          mkdir -p android/app/src/main/java/com/example/myapp
+          cat > android/app/src/main/java/com/example/myapp/MainActivity.java <<'JEOF'
+          package com.example.myapp;
+
+          import android.graphics.Color;
+          import android.os.Bundle;
+          import android.webkit.JavascriptInterface;
+          import androidx.core.view.WindowCompat;
+          import androidx.core.view.WindowInsetsControllerCompat;
+          import com.getcapacitor.BridgeActivity;
+
+          public class MainActivity extends BridgeActivity {
+            public class ThemeBridge {
+              @JavascriptInterface
+              public void setBars(final String hex, final boolean light) {
+                runOnUiThread(new Runnable() {
+                  public void run() {
+                    try {
+                      int c = Color.parseColor(hex);
+                      getWindow().setStatusBarColor(c);
+                      getWindow().setNavigationBarColor(c);
+                      WindowInsetsControllerCompat ctl =
+                        WindowCompat.getInsetsController(getWindow(), getWindow().getDecorView());
+                      ctl.setAppearanceLightStatusBars(light);
+                      ctl.setAppearanceLightNavigationBars(light);
+                    } catch (Exception e) {}
+                  }
+                });
+              }
+            }
+
+            @Override
+            public void onCreate(Bundle savedInstanceState) {
+              super.onCreate(savedInstanceState);
+              getBridge().getWebView().addJavascriptInterface(new ThemeBridge(), "AndroidTheme");
+            }
+          }
+          JEOF
 
       - name: Build debug APK
         working-directory: /tmp/app/android
