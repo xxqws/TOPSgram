@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="ru" data-theme="dark" style="background:#0e0f13;color-scheme:dark">
+<html lang="ru" data-theme="dark" style="background:#1a1a1a;color-scheme:dark">
 <head>
 <script id="err-overlay">
 (function(){var box;function show(m){try{if(!box){box=document.createElement('pre');box.style.cssText='position:fixed;left:0;right:0;top:0;max-height:45vh;overflow:auto;z-index:2147483647;margin:0;padding:10px;background:#900;color:#fff;font:11px/1.35 monospace;white-space:pre-wrap';(document.body||document.documentElement).appendChild(box);box.onclick=function(){box.remove();box=null}}box.textContent+=m+'\n'}catch(e){}}
@@ -10,7 +10,7 @@ window.__gdbg=show})();
 
 <meta charset="utf-8">
 <link rel="manifest" href="manifest.json">
-<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#0e0f13"><meta name="format-detection" content="telephone=no">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="theme-color" content="#1a1a1a"><meta name="format-detection" content="telephone=no">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover, interactive-widget=resizes-content">
 <title>TO</title><link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='-1 -1 2 2'%3E%3Cpath d='M0.96 0.00L0.91 0.10L0.81 0.17L0.73 0.24L0.71 0.32L0.74 0.43L0.76 0.55L0.71 0.64L0.60 0.66L0.47 0.65L0.38 0.66L0.33 0.73L0.28 0.85L0.20 0.93L0.10 0.94L0.00 0.86L-0.08 0.77L-0.16 0.75L-0.26 0.79L-0.37 0.84L-0.48 0.83L-0.54 0.74L-0.55 0.62L-0.57 0.51L-0.63 0.46L-0.74 0.43L-0.86 0.38L-0.91 0.30L-0.87 0.19L-0.80 0.08L-0.76 0.00L-0.80 -0.08L-0.87 -0.19L-0.91 -0.30L-0.86 -0.38L-0.74 -0.43L-0.63 -0.46L-0.57 -0.51L-0.55 -0.62L-0.54 -0.74L-0.48 -0.83L-0.37 -0.84L-0.26 -0.79L-0.16 -0.75L-0.08 -0.77L-0.00 -0.86L0.10 -0.94L0.20 -0.93L0.28 -0.85L0.33 -0.73L0.38 -0.66L0.47 -0.65L0.60 -0.66L0.71 -0.64L0.76 -0.55L0.74 -0.43L0.71 -0.32L0.73 -0.24L0.81 -0.17L0.91 -0.10L0.96 -0.00Z' fill='%23adadad'/%3E%3Ctext x='0' y='.04' text-anchor='middle' dominant-baseline='central' font-family='sans-serif' font-weight='800' font-size='.66' fill='%23f9f9f9'%3ETO%3C/text%3E%3C/svg%3E">
 <style>
@@ -19,7 +19,7 @@ window.__gdbg=show})();
 :root[data-theme="dark"]{--bg:#000;--bg2:#000;--pin:#121212;--tx:#fff;--tx2:#8e8e8e;--glass:rgba(24,24,24,.78);--sep:rgba(255,255,255,.14);--mine:#4c4c4c;--mt:#fff;--mtime:#a2a2a2;--in:#232323;--wpg:linear-gradient(160deg,#151515,#202020);--pat:.12}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{height:100%;margin:0;background:var(--bg2);color:var(--tx);font:16px/1.3 -apple-system,"SF Pro Text","Helvetica Neue",Nunito,sans-serif}
-:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+
 html{scroll-padding-top:env(safe-area-inset-top,0px)}
 svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
 button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:pointer}
@@ -1186,11 +1186,11 @@ function updTb(){$$('.tb button').forEach(b=>b.disabled=!sel.size)}
 function rowAct(s,c){if(s==='pin'){c.pin=!c.pin;saveAll();renderList()}else if(s==='mute'){c.mute=!c.mute;saveAll();renderList();toast(c.mute?'Звук выключен':'Звук включён')}else if(s==='del'){if(c.saved){ask('Очистить «Избранное»?',()=>{clearHist(c);saveAll();renderList()},'Очистить')}else delChats([c])}}
 /* swipe */
 (function(){const c=$('#p2');let sx,sy,dx,row,rw,base,drag;
- const closeRw=()=>{if(openRw){const r=openRw.querySelector('.row');r.style.transform='';openRw._x=0;openRw=null}};window.closeRw=closeRw;
+ const closeRw=()=>{if(openRw){const r=openRw.querySelector('.row');r.style.transform='';openRw.classList.remove('sl','sr');openRw._x=0;openRw=null}};window.closeRw=closeRw;
  c.addEventListener('pointerdown',e=>{rw=e.target.closest('.rw');if(!rw||edit||e.target.closest('.act'))return rw=null;row=rw.querySelector('.row');sx=e.clientX;sy=e.clientY;base=rw._x||0;drag=0;dx=base});
  c.addEventListener('pointermove',e=>{if(!row)return;const x=e.clientX-sx,y=e.clientY-sy;if(!drag){if(Math.abs(x)>8&&Math.abs(x)>Math.abs(y)*1.5){drag=1;if(openRw&&openRw!==rw)closeRw()}else return}
-  dx=Math.max(-160,Math.min(80,base+x));row.style.transition='none';row.style.transform=`translateX(${dx}px)`});
- const end=()=>{if(!row)return;if(drag){row.style.transition='';const t=dx<-70?-160:dx>40?80:0;rw._x=t;row.style.transform=t?`translateX(${t}px)`:'';openRw=t?rw:null;supp=1;setTimeout(()=>supp=0,60)}row=null};
+  dx=Math.max(-160,Math.min(80,base+x));row.style.transition='none';row.style.transform=`translateX(${dx}px)`;rw.classList.toggle('sr',dx<=-150);rw.classList.toggle('sl',dx>=70)});
+ const end=()=>{if(!row)return;if(drag){row.style.transition='';const t=dx<-70?-160:dx>40?80:0;rw._x=t;rw.classList.toggle('sr',t<0);rw.classList.toggle('sl',t>0);row.style.transform=t?`translateX(${t}px)`:'';openRw=t?rw:null;supp=1;setTimeout(()=>supp=0,60)}row=null};
  c.addEventListener('pointerup',end);c.addEventListener('pointercancel',end)})();
 /* chat */
 const sub=()=>{$('#cs').classList.remove('ty');$('#cs').textContent=cur.saved?'сохранённые сообщения':(cur.mute?'без звука · ':'')+(window.stText?stText(cur):'')};
@@ -1719,7 +1719,7 @@ async function sendVoice(blob,d){const c=cur;if(!c)return;const id=crypto.random
  if(up.error){c.m=c.m.filter(x=>x!==m);if(cur===c)msgs();renderList();return toast('Ошибка загрузки: '+up.error.message)}
  chk(await SB.from('messages').insert({id,chat_id:c.id,sender_id:uid,body:'🎤 Голосовое сообщение',kind:'voice',media_path:path,duration:d,reply_to:rp}))}
 let AUD=null,AUDID=null;
-async function play(b){const id=b.dataset.play,m=cur&&cur.m.find(x=>x.id===id);if(!m)return;const bars=b.parentNode.querySelectorAll('s');
+async function play(b){const id=b.dataset.play,m=cur&&cur.m.find(x=>String(x.id)===id);if(!m)return;const bars=b.parentNode.querySelectorAll('s');
  const reset=()=>{$$('[data-play]').forEach(x=>{x.innerHTML=ico('play');x.classList.remove('pl')});$$('.wv s.on').forEach(x=>x.classList.remove('on'))};
  if(AUD&&AUDID===id&&!AUD.paused){AUD.pause();return reset()}
  if(AUD){AUD.pause();reset()}
@@ -1748,7 +1748,7 @@ const _map=mapMsg;mapMsg=(r,c)=>{const m=_map(r,c);if(LB[r.kind]){m.med={k:r.kin
 const _pv=pv;pv=m=>m.med?(m.t?LB[m.med.k].slice(0,2)+' '+m.t:m.med.k==='file'?'📎 '+m.med.n:LB[m.med.k]):_pv(m);
 async function urlOf(path){const h=URLS[path];if(h&&h.exp>Date.now())return h.u;const r=await SB.storage.from('media').createSignedUrl(path,3600);if(r.error)return '';URLS[path]={u:r.data.signedUrl,exp:Date.now()+35e5};return r.data.signedUrl}
 function tile(m){const d=m.med;if(d.k==='file')return `<div class="fl" data-mv="${m.id}"><div class="fi">${ico('doc')}</div><div><b>${esc(d.n)}</b><span>${m.up?'Загрузка…':fsz(d.s)}</span></div></div>`;
- return `<span class="md" data-mv="${m.id}" style="aspect-ratio:${+d.w||4}/${+d.h||3}">${d.k==='image'?`<img data-p="" data-src="${esc(m.path)}" alt="Фото">`:`<video data-src="${esc(m.path)}" muted playsinline preload="metadata"></video>`}${m.up?'<em>…</em>':d.k==='video'?`<em>${ico('play')}</em>`:''}</span>`}
+ return `<span class="md" data-mv="${m.id}" style="aspect-ratio:${+d.w||4}/${+d.h||3};--r:${Math.min(1.8,Math.max(.6,(+d.w||4)/(+d.h||3)))}">${d.k==='image'?`<img data-p="" data-src="${esc(m.path)}" alt="Фото">`:`<video data-src="${esc(m.path)}" muted playsinline preload="metadata"></video>`}${m.up?'<em>…</em>':d.k==='video'?`<em>${ico('play')}</em>`:''}</span>`}
 const _media=media;media=m=>m.med?tile(m):_media(m);
 async function hydrate(){for(const el of $$('[data-src]')){const p=el.dataset.src;el.removeAttribute('data-src');const u=URLS[p]&&URLS[p].exp>Date.now()?URLS[p].u:await urlOf(p);if(u)el.src=el.tagName==='VIDEO'&&!u.startsWith('blob:')?u+'#t=0.1':u}}
 new MutationObserver(hydrate).observe($('#app'),{childList:true,subtree:true});
@@ -1939,7 +1939,7 @@ const go=(el,kf,o)=>on()&&el.animate(kf,{duration:280,easing:'cubic-bezier(.2,0,
 /* плавная перестановка строк и сообщений */
 function flip(box,q,fn){const a=new Map();box.querySelectorAll(q).forEach(e=>a.set(e.dataset.id,e.getBoundingClientRect().top));fn();
  box.querySelectorAll(q).forEach(e=>{const d=a.get(e.dataset.id)-e.getBoundingClientRect().top;if(Math.abs(d)>1&&Math.abs(d)<600)go(e,[{translate:`0 ${d}px`},{translate:'0 0'}])})}
-const _rl=renderList;renderList=n=>{flip($('#rows'),'.rw',()=>_rl(n));
+const _rl=renderList;renderList=n=>{_rl(n);
  const u=chats.reduce((s,c)=>s+(!c.mute&&c.u||0),0),t=$('.tab[data-t="1"]'),b=t.querySelector('em')||t.appendChild(document.createElement('em')),v=u>99?'99+':String(u);
  b.hidden=!u;if(b.textContent!==v){b.textContent=v;go(b,[{scale:0},{scale:1}])}};
 const seen={};
@@ -3043,7 +3043,8 @@ window.tpHas=()=>ids.has(uid);window.tpIcon=ICON;
 window.tpb=id=>id&&ids.has(id)?`<img class="tpb" src="${ICON}" alt="TO Premium">`:'';
 const theme=()=>window.tpxApply?.(ids.has(uid));
 async function load(){const r=await SB.from('premium').select('user_id');if(r.error)return;const n=new Set(r.data.map(x=>x.user_id));const ch=[...n].join()!==[...ids].join();ids=n;theme();if(ch){renderList();refill()}}
-function refill(){document.querySelectorAll('.tp-card').forEach(e=>{e.innerHTML='';fill(e)})}
+function refill(){document.querySelectorAll('.tp-card').forEach(e=>fill(e))}
+window.__tpRefill=refill;
 const cardC={k:'',h:'',t:0};
 async function fill(el){
   const on=!!uid&&ids.has(uid),ck=uid+'|'+(!!me.a)+'|'+!!(me.b||'').trim();
@@ -3443,7 +3444,7 @@ const el=document.querySelector('#ptr'),ic=el.querySelector('i'),TH=84,MAX=130;
 let y0=0,x0=0,pull=0,on=false,busy=false,ready=false,tm=0,si=0,top0=0;
 const setShape=i=>ic.style.setProperty('--sh',SH[i%SH.length]);setShape(0);
 const draw=d=>{const pr=Math.min(1,d/TH);el.style.transform=`translateY(${top0+d*.9-56}px) scale(${.4+pr*.6}) rotate(${d*2.6}deg)`;p.style.translate=`0 ${d*.55}px`};
-const ok=()=>!busy&&document.querySelector('#app').matches(':not(.open):not(.ed):not(.sh):not(.pp)')&&p.classList.contains('on')&&p.scrollTop<=0&&!(typeof edit!=='undefined'&&edit);
+const ok=()=>false&&!busy&&document.querySelector('#app').matches(':not(.open):not(.ed):not(.sh):not(.pp)')&&p.classList.contains('on')&&p.scrollTop<=0&&!(typeof edit!=='undefined'&&edit);
 function start(x,y){if(!ok())return;y0=y;x0=x;on=true;pull=0;ready=false;const nv=L.querySelector('.nav').getBoundingClientRect(),b=L.getBoundingClientRect();top0=nv.bottom-b.top;p.classList.remove('ptrp');el.classList.remove('rel')}
 function move(x,y,ev){if(!on)return;const dy=y-y0,dx=x-x0;
  if(!pull&&(dy<8||Math.abs(dx)>dy)){if(dy<-4||Math.abs(dx)>14)on=false;return}
@@ -3516,7 +3517,7 @@ const _t=toast;toast=function(t){if(/ошиб|не удалось|не найд�
    if(!x){a.appendChild(y);continue}
    if(x.nodeType!==y.nodeType||x.nodeName!==y.nodeName||x.namespaceURI!==y.namespaceURI){a.replaceChild(y,x);continue}
    if(x.nodeType!==1){if(x.nodeValue!==y.nodeValue)x.nodeValue=y.nodeValue;continue}
-   sync(x,y);morph(x,y)}
+   sync(x,y);if(!(x.classList&&x.classList.contains('tp-card')&&!y.firstChild))morph(x,y)}
   for(let i=ac.length-1;i>=bc.length;i--)a.removeChild(ac[i])}
  function hook(el,when){
   if(!el||el._mph)return;el._mph=1;
@@ -3841,7 +3842,7 @@ function paint(){
 function tick(){raf=0;paint();if(AUD&&!AUD.paused&&!AUD.ended)raf=requestAnimationFrame(tick)}
 const kick=()=>{if(!raf)raf=requestAnimationFrame(tick)};
 window.play=async function(b){
- const id=b.dataset.play,m=cur&&cur.m.find(x=>x.id===id);if(!m)return;if(b.dataset.st===undefined)b.dataset.st='0';
+ const id=b.dataset.play,m=cur&&cur.m.find(x=>String(x.id)===id);if(!m)return;if(b.dataset.st===undefined)b.dataset.st='0';
  if(AUD&&AUDID===id){if(!AUD.paused){AUD.pause();paint();return}if(AUD.ended)AUD.currentTime=0;try{await AUD.play()}catch(e){toast('Не удалось воспроизвести')}kick();return}
  if(AUD){AUD.pause();resetAll()}
  if(!m.url){const r=await SB.storage.from('voice').createSignedUrl(m.path,3600);if(r.error)return toast('Не удалось загрузить');m.url=r.data.signedUrl}
@@ -4852,7 +4853,7 @@ html body #app#app#app#app .auth.tg .tg-s.cur>:nth-child(4){animation-delay:150m
 /* ===== Загрузка: M3 Expressive loading indicator (морф-формы) ===== */
 html body #splash{--b:#0e0f13;--t:#b9c3d6;color:#e3e2e9;gap:28px}
 /* один сплошной фон: страница, сплэш и экран входа одного цвета, без чёрной вспышки между ними */
-html[data-theme="dark"],html[data-theme="dark"] body{background:#0e0f13!important}
+html[data-theme="dark"],html[data-theme="dark"] body{background:#1a1a1a!important}
 html body #splash,html body #splash.out{background:#0e0f13}
 html body #splash p{font-size:18px;font-weight:600;letter-spacing:.2px;color:#c3c6d0;animation:ex-pulse 2.4s ease-in-out infinite}
 html body #splash .box{width:144px;height:144px;background:#2d3546;animation:ex-pop .7s cubic-bezier(.3,1.5,.4,1) both}
@@ -5275,6 +5276,7 @@ function render(){
  tabs();filt();
  try{const d=document.getElementById('permc');if(d&&typeof Notification!=='undefined'){const s=isSecureContext?Notification.permission:'na';d.innerHTML=s==='granted'?li('bell','Системные уведомления включены','Сообщения придут, даже когда приложение свёрнуто','disabled data-x="permx"',''):s==='denied'?li('bell','Уведомления заблокированы','Разрешите их для этого сайта в настройках браузера','disabled data-x="permx"',''):s==='default'?li('bell','Разрешить системные уведомления','Чтобы получать сообщения, когда приложение свёрнуто','data-x="perm"',''):''}}catch(e){}
  try{if(profOn&&!profC)showProfile(null,1)}catch(e){}
+  window.__tpRefill?.();
 }
 function filt(){
  const q=Q.trim().toLowerCase(),root=p3.querySelector('.s3x');if(!root)return;let any=0;
@@ -6228,6 +6230,300 @@ new MutationObserver(list=>list.forEach(({target:t,oldValue:o})=>{
   if(!t.matches('.sx-sw,.px-tg')||/(^| )on( |$)/.test(o||'')===t.classList.contains('on'))return;
   t.classList.add('ios-go');clearTimeout(t._ios);t._ios=setTimeout(()=>t.classList.remove('ios-go'),460);
 })).observe(document.getElementById('app'),{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+</script>
+<style id="to-edge">
+html body #app#app#app#app#app#app#app#app#app#app #chat .cnav{padding-top:calc(8px + env(safe-area-inset-top,0px))}
+html body #app#app#app#app#app#app#app#app#app#app #chat #msgs{padding-top:calc(78px + env(safe-area-inset-top,0px));-webkit-mask-image:linear-gradient(to bottom,transparent 0,#000 calc(92px + env(safe-area-inset-top,0px)));mask-image:linear-gradient(to bottom,transparent 0,#000 calc(92px + env(safe-area-inset-top,0px)))}
+html body #app#app#app#app#app#app#app#app#app#app .pinb{top:calc(64px + env(safe-area-inset-top,0px))}
+html body #app#app#app#app#app#app#app#app#app#app #p4.pane{padding-top:calc(72px + env(safe-area-inset-top,0px))}
+</style>
+<script>
+/* цвет системных панелей = фон открытого экрана */
+(()=>{const a=document.getElementById('app'),m=document.querySelector('meta[name="theme-color"]');if(!a||!m)return;
+const f=()=>{const e=a.classList.contains('open')?document.getElementById('chat'):a,c=getComputedStyle(e).backgroundColor;
+if(!c||c==='rgba(0, 0, 0, 0)'||c==='transparent')return;m.content=c;
+for(const x of [document.documentElement,document.body])x.style.setProperty('background',c,'important')};
+new MutationObserver(f).observe(a,{attributes:true,attributeFilter:['class']});f()})();
+</script>
+<style id="to-swipe-blur">
+html body #app#app#app#app#app#app#app#app#app#app #rows .rw>.act{opacity:0;visibility:hidden;transition:opacity .2s,visibility 0s .2s}
+html body #app#app#app#app#app#app#app#app#app#app #rows .rw>.act button{opacity:0;filter:blur(14px);scale:.6;transition:opacity .18s,filter .2s,scale .2s}
+html body #app#app#app#app#app#app#app#app#app#app #rows .rw.sr>.act.r,html body #app#app#app#app#app#app#app#app#app#app #rows .rw.sl>.act.l{opacity:1;visibility:visible;transition:none}
+html body #app#app#app#app#app#app#app#app#app#app #rows .rw.sr>.act.r button,html body #app#app#app#app#app#app#app#app#app#app #rows .rw.sl>.act.l button{opacity:1;filter:blur(0);scale:1;transition:opacity .3s,filter .4s,scale .45s cubic-bezier(.34,1.56,.64,1)}
+html body #app#app#app#app#app#app#app#app#app#app #rows .rw.sr>.act.r button+button{transition-delay:.06s}
+@media (prefers-reduced-motion:reduce){html body #app#app#app#app#app#app#app#app#app#app #rows .rw>.act button{filter:none!important;scale:1!important}}
+</style>
+<style id="to-liquid-glass">
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #m3,html.ios body #app#app#app#app#app#app#app#app#app#app#app #dockbar .sbtn,html.ios body #app#app#app#app#app#app#app#app#app#app#app #list>.nav button,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat #back,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat .nav .hd,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat .inp,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat #at,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat #go:not(.has),html.ios body #app#app#app#app#app#app#app#app#app#app#app .sheet,html.ios body #app#app#app#app#app#app#app#app#app#app#app .pm,html.ios body #app#app#app#app#app#app#app#app#app#app#app .rxs,html.ios body #app#app#app#app#app#app#app#app#app#app#app .toast{background:linear-gradient(160deg,rgba(255,255,255,.16),rgba(255,255,255,.03) 45%,rgba(255,255,255,.09)),rgba(48,48,52,.38)!important;-webkit-backdrop-filter:blur(14px) saturate(200%) brightness(1.1)!important;backdrop-filter:blur(14px) saturate(200%) brightness(1.1)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.45),inset 0 -1px 1px rgba(255,255,255,.18),inset 0 0 0 .5px rgba(255,255,255,.22),0 8px 28px rgba(0,0,0,.35)!important;color:#fff!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app .sheet,html.ios body #app#app#app#app#app#app#app#app#app#app#app .pm{background-color:rgba(32,32,36,.72)!important;-webkit-backdrop-filter:blur(30px) saturate(190%)!important;backdrop-filter:blur(30px) saturate(190%)!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #m3 button,html.ios body #app#app#app#app#app#app#app#app#app#app#app #m3 button.on,html.ios body #app#app#app#app#app#app#app#app#app#app#app #m3.min button.on,html.ios body #app#app#app#app#app#app#app#app#app#app#app #list>.nav button svg,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat #back svg,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat .hd b{color:#fff!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat .hd span,html.ios body #app#app#app#app#app#app#app#app#app#app#app #m3 button:not(.on){color:rgba(255,255,255,.65)!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #m3 .pill{background:rgba(255,255,255,.18)!important;box-shadow:inset 0 1px 1px rgba(255,255,255,.4)!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #dockbar .sbtn,html.ios body #app#app#app#app#app#app#app#app#app#app#app #list>.nav button,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat #back,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat #at{transition:scale .35s cubic-bezier(.34,1.8,.5,1)!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #dockbar .sbtn:active,html.ios body #app#app#app#app#app#app#app#app#app#app#app #list>.nav button:active,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat #back:active,html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat #at:active{scale:1.12}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app .sheet{max-height:calc(100% - env(safe-area-inset-top,0px) - 16px);overflow-y:auto}
+/* маленькие экраны: SE, mini */
+@media (max-width:390px),(max-height:700px){
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #list>.nav{gap:6px!important;padding-left:12px!important;padding-right:12px!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #list>.nav .ttl{font-size:26px!important;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #list>.nav button{width:44px!important;height:44px!important;min-width:44px!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #rows .row{height:68px;padding-left:12px;padding-right:12px}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #rows .row .av{width:50px!important;height:50px!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #rows .nm{font-size:15px}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #m3{height:56px!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #dockbar .sbtn{width:56px!important;height:56px!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat #msgs{padding-left:8px!important;padding-right:8px!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app #chat .bar{gap:6px;padding-left:8px;padding-right:8px}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app .sheet{padding-left:14px!important;padding-right:14px!important}
+html.ios body #app#app#app#app#app#app#app#app#app#app#app .sx-h{padding-top:calc(8px + env(safe-area-inset-top,0px))!important}
+}
+</style>
+<style id="to-hide-btns">html body #app#app#app#app#app#app#app#app#app#app#app#app #list>.nav :is(#snw,#hl){display:none!important}</style>
+<script>/* если превью были скрыты замочком, возвращаем их */
+setTimeout(()=>{const b=document.getElementById('hl');if(b&&b.getAttribute('aria-pressed')==='true')b.click()},1500);</script>
+<style id="to-no-jank">
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app :is(#rows,#cts) :is(.rw,.row,.av,.mid,.bdg),html body #app#app#app#app#app#app#app#app#app#app#app#app#app #p3 *,html body #app#app#app#app#app#app#app#app#app#app#app#app#app #p3 *::before,html body #app#app#app#app#app#app#app#app#app#app#app#app#app #p3 *::after{animation:none!important}
+</style>
+<style id="to-bubbles">
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .md:not(.stk){width:min(268px,68vw,calc(340px * var(--r,1.33)))!important;max-width:100%;aspect-ratio:var(--r,1.33)!important;min-height:0;margin:0;border-radius:18px;background:rgba(127,127,127,.2)}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .md:not(.stk) img,html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .md:not(.stk) video{object-fit:cover!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .md em{width:54px;height:54px;background:rgba(0,0,0,.45);-webkit-backdrop-filter:blur(10px);backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px rgba(255,255,255,.35)}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m.monly{padding:3px!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m.monly>i{position:absolute!important;right:10px;bottom:10px;float:none!important;margin:0!important;padding:2px 8px;border-radius:10px;background:rgba(0,0,0,.5);color:#fff!important;z-index:2}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m.monly.tl::after{display:none!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .vc{min-width:min(230px,62vw);gap:10px;padding:0}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .vc button,html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .vc button.pl{width:42px;height:42px;background:#000!important;color:#fff!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m.in .vc button,html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m.in .vc button.pl{background:#fff!important;color:#000!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .wv{min-width:0;overflow:hidden;justify-content:space-between;gap:1px}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .wv s{flex:0 1 3px;background:currentColor!important;opacity:.3}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .wv s.on{opacity:1}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m .vc>span{color:inherit!important;opacity:.65;font-variant-numeric:tabular-nums}
+</style>
+<script>
+/* фото и видео без подписи: время поверх картинки */
+(()=>{if(typeof bubble!=='function')return;const b=bubble;bubble=function(m){const d=b.apply(this,arguments);if(m&&m.med&&(m.med.k==='image'||m.med.k==='video')&&!m.t&&!m.rp&&!m.fw&&!m.re)d.classList.add('monly');return d}})();
+</script>
+<style id="to-round-auth">
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .av,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .av>img,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .av::before,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .av::after{border-radius:50%!important;clip-path:none!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .av{aspect-ratio:1;flex-shrink:0}
+/* вход и регистрация без дёрганий */
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .auth,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .auth *,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .auth *::before,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .auth *::after{animation:none!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .auth *:not(.busy){transition-property:color,background-color,border-color,opacity!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app .auth{overscroll-behavior:none}
+</style>
+<style id="blur-motion">
+#app #prof.from-av{transition:none!important;z-index:40}
+#app #prof.from-av *{animation:none!important}
+</style>
+<script id="blur-motion-js">
+(()=>{
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+if(calm)return;
+const E='cubic-bezier(.22,1,.36,1)',q=s=>document.querySelector(s);
+const anim=(el,k,d=600,delay=0,fill='backwards')=>el.animate(k,{duration:d,delay,easing:E,fill});
+const blurIn=(el,delay=0,y=16,d=650)=>anim(el,[{opacity:0,filter:'blur(14px)',translate:`0 ${y}px`},{opacity:1,filter:'blur(0px)',translate:'0 0'}],d,delay);
+
+/* вход и регистрация */
+const au=q('#auth');
+if(au){
+  const enter=()=>au.querySelectorAll('.sx-ah>*,.col>*').forEach((el,i)=>blurIn(el,i*55));
+  let hidden=au.classList.contains('hide'),up=au.classList.contains('up'),out;
+  new MutationObserver(()=>{
+    const h=au.classList.contains('hide'),u=au.classList.contains('up');
+    if(h!==hidden){hidden=h;out?.cancel();
+      if(h)out=anim(au,[{visibility:'visible',opacity:1,filter:'blur(0px)',transform:'scale(1)'},{visibility:'visible',opacity:0,filter:'blur(24px)',transform:'scale(1.08)'}],600);
+      else enter();}
+    if(u!==up){up=u;au.querySelectorAll('.sx-ah>*,.col>*').forEach((el,i)=>
+      anim(el,[{filter:'blur(0px)'},{filter:'blur(9px)',offset:.3},{filter:'blur(0px)'}],600,i*25,'none'));}
+  }).observe(au,{attributes:true,attributeFilter:['class']});
+  new MutationObserver(m=>{if(!hidden&&m.some(x=>x.target===au))enter()}).observe(au,{childList:true});
+  if(!hidden)enter();
+}
+
+/* профиль вырастает из аватарки */
+const SRC='#dockbar .sbtn,[data-a="pv"],[data-sxp]';
+let src=null,from=null,running=[];
+const lock=p=>p.style.setProperty('transition','none','important'),free=p=>p.style.removeProperty('transition');
+document.addEventListener('click',e=>{const t=e.target.closest(SRC);if(t)src=t},true);
+const stop=()=>{running.forEach(a=>a.cancel());running=[]};
+function shape(p){
+  const el=from.el.isConnected&&from.el.getBoundingClientRect().width?from.el:null;
+  const r=el?(el.querySelector('.av')||el).getBoundingClientRect():from.r,b=p.getBoundingClientRect();
+  const x=r.left+r.width/2-b.left,y=r.top+r.height/2-b.top;
+  const full=Math.hypot(Math.max(x,b.width-x),Math.max(y,b.height-y));
+  const av=p.querySelector('.pv-head .av');let move='none';
+  if(av){const a=av.getBoundingClientRect();
+    move=`translate(${r.left+r.width/2-a.left-a.width/2}px,${r.top+r.height/2-a.top-a.height/2}px) scale(${r.width/a.width})`;}
+  return{av,move,small:`circle(${r.width/2}px at ${x}px ${y}px)`,big:`circle(${full}px at ${x}px ${y}px)`};
+}
+const show=showProfile,hide=hideProfile;
+showProfile=function(c,refresh){
+  const el=src;src=null;
+  if(!el||c||refresh){if(!refresh){const p=q('#prof');stop();from=null;free(p);p.classList.remove('from-av')}return show(c,refresh)}
+  from={el,r:(el.querySelector('.av')||el).getBoundingClientRect()};
+  const p=q('#prof');stop();p.classList.add('from-av');lock(p);
+  show(c);p.classList.add('on');p.scrollTop=0;
+  const s=shape(p);
+  running=[anim(p,[{clipPath:s.small,filter:'blur(18px)'},{filter:'blur(6px)',offset:.45},{clipPath:s.big,filter:'blur(0px)'}],700)];
+  if(s.av)running.push(anim(s.av,[{transform:s.move,filter:'blur(8px)'},{transform:'none',filter:'blur(0px)'}],700));
+  p.querySelectorAll('.pv-head>:not(.av),.pacts>*,.pcard').forEach((x,i)=>running.push(blurIn(x,180+i*50,22)));
+};
+hideProfile=function(){
+  const p=q('#prof');
+  if(!from||!p.classList.contains('on'))return hide();
+  stop();p.scrollTop=0;
+  const s=shape(p);from=null;profOn=false;
+  const a=anim(p,[{clipPath:s.big,filter:'blur(0px)',opacity:1},{opacity:1,offset:.7},{clipPath:s.small,filter:'blur(16px)',opacity:0}],520,0,'forwards');
+  running=[a];
+  if(s.av)running.push(anim(s.av,[{transform:'none'},{transform:s.move}],520,0,'forwards'));
+  a.onfinish=()=>{lock(p);hide();void p.offsetWidth;stop();requestAnimationFrame(()=>requestAnimationFrame(()=>{if(!profOn){free(p);p.classList.remove('from-av')}}))};
+};
+})();
+</script>
+<style id="chat-even">
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .rw>.act{visibility:hidden;bottom:6px!important;transition:visibility 0s .3s}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .rw:has(>.row[style*="translateX"])>.act{visibility:visible;transition-delay:0s}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .row{box-sizing:border-box;height:78px!important;margin:0 10px 6px!important;padding:0 12px!important;display:flex;align-items:center;gap:12px;border:0!important;border-radius:24px!important;background:color-mix(in srgb,var(--tx) 7%,var(--bg))!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .row.pinned{background:color-mix(in srgb,var(--tx) 13%,var(--bg))!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .row::before,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .row::after{display:none!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .row>.av{flex:none;width:54px!important;height:54px!important;margin:0!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .mid{flex:1;min-width:0;height:auto!important;margin:0!important;padding:0!important;border:0!important;display:flex;flex-direction:column;justify-content:center;gap:4px}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows :is(.l1,.l2){display:flex;align-items:center;justify-content:space-between;gap:8px;height:22px;margin:0!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows :is(.nm,.pv){flex:1;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;line-height:22px}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs{gap:3px!important;padding-left:12px!important;padding-right:12px!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m:not(.stkm):not(.emo){max-width:78%!important;filter:drop-shadow(0 1px 2px rgba(0,0,0,.28))}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m.in:not(.stkm):not(.emo){box-shadow:inset 0 0 0 1px rgba(127,127,127,.3)!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m.tl{margin-bottom:12px!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #chat #msgs .m.tl:has(.re){margin-bottom:26px!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .row{position:relative;margin:0!important;padding:0 16px!important;border-radius:0!important;background:var(--bg)!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .row.pinned{background:var(--bg)!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .row::after{content:""!important;display:block!important;position:absolute!important;left:82px!important;right:0!important;top:auto!important;bottom:0!important;width:auto!important;height:1px!important;background:color-mix(in srgb,var(--tx) 22%,var(--bg))!important;opacity:1!important;transform:none!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #rows .rw>.act{bottom:0!important}
+</style>
+<script id="saved-fix">
+openSaved=async function(){
+  try{
+    let c=chats.find(x=>x.saved);
+    if(!c){toast('Открываю «Избранное»…');
+      const r=await SB.rpc('open_chat',{other:uid});if(r.error)return chk(r);
+      await loadChats();renderList();c=byId(r.data)||chats.find(x=>x.saved)}
+    if(!c)return toast('Ошибка: «Избранное» не найдено на сервере');
+    open(c.id);
+  }catch(e){toast('Ошибка: '+e.message)}
+};
+document.addEventListener('click',e=>{if(e.target.closest('#p3 [data-a="sv"]')){e.stopPropagation();openSaved()}},true);
+</script>
+<script id="more-motion">
+(()=>{
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+const E='cubic-bezier(.22,1,.36,1)',S='cubic-bezier(.3,1.5,.5,1)';
+const one=s=>document.querySelector(s),all=s=>[...document.querySelectorAll(s)];
+const go=(el,from,d=500,delay=0,easing=E)=>el.animate([from,{opacity:1,filter:'blur(0px)',translate:'0 0',scale:'1'}],{duration:d,delay,easing,fill:'backwards'});
+const list=(sel,x=0,y=18)=>all(sel).slice(0,14).forEach((el,i)=>go(el,{opacity:0,filter:'blur(8px)',translate:`${x}px ${y}px`},520,i*40));
+const watch=(el,fn)=>{if(!el)return;let was=el.className;new MutationObserver(()=>{const old=was;was=el.className;fn(old.split(' '),el.classList)}).observe(el,{attributes:true,attributeFilter:['class']})};
+const gained=(c,fn)=>(old,now)=>{if(now.contains(c)&&!old.includes(c))fn()};
+
+/* вкладки: чаты и настройки */
+watch(one('#p2'),gained('on',()=>list('#rows>*',-24,0)));
+watch(one('#p3'),gained('on',()=>list('#p3 .st-hero,#p3 .mn-r')));
+/* открытие переписки: последние пузыри всплывают снизу вверх */
+watch(one('#app'),gained('open',()=>all('#msgs .m').slice(-12).reverse().forEach((m,i)=>
+  go(m,{opacity:0,filter:'blur(6px)',translate:'0 20px',scale:'.94'},460,60+i*30))));
+/* новое сообщение выпрыгивает со своей стороны */
+const box=one('#msgs');
+if(box)new MutationObserver(ms=>ms.forEach(x=>x.addedNodes.forEach(n=>{
+  if(!n.classList?.contains('m')||!n.classList.contains('fresh'))return;
+  n.style.transformOrigin=n.classList.contains('in')?'left bottom':'right bottom';
+  go(n,{opacity:0,filter:'blur(10px)',translate:'0 26px',scale:'.6'},520,0,S);
+}))).observe(box,{childList:true});
+/* шторка и меню */
+watch(one('#app'),(old,now)=>['sh','pp'].forEach(c=>{if(now.contains(c)&&!old.includes(c))
+  requestAnimationFrame(()=>all(c==='sh'?'.sheet>*':'.pm>*').forEach((el,i)=>go(el,{opacity:0,filter:'blur(8px)',translate:'0 12px'},420,i*35)))}));
+/* пружинящие нажатия */
+document.addEventListener('pointerdown',e=>{
+  const b=e.target.closest('button,.row,.mn-r,.sx-i');if(!b)return;
+  const down=b.animate({scale:'.95'},{duration:140,easing:E,fill:'forwards'});
+  const up=()=>{['pointerup','pointercancel'].forEach(t=>removeEventListener(t,up));
+    b.animate([{scale:'.95'},{scale:'1'}],{duration:420,easing:S});down.cancel()};
+  ['pointerup','pointercancel'].forEach(t=>addEventListener(t,up));
+},{passive:true});
+})();
+</script>
+<style id="ascii-auth">
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth{--bg:#1a1a1a;--tx:#fff;--tx2:#9b9b9b;--ac:#e6e6e6;--m-s0:#1a1a1a;--m-s1:#202020;--m-s2:#242424;--m-s3:#2a2a2a;--m-s4:#333;--m-pc:#3a3a3a;--m-onpc:#fff;--m-olv:#444;--onac:#111;--sf2:#242424;--sf3:#2a2a2a;--m-on:#fff;--m-onp:#111;--m-onv:#9b9b9b;--m-p:#e6e6e6;background:#1a1a1a!important;color:#fff!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-bar{background:transparent!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-w .a-hero,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-w .tg-hi{display:none!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-w>.aw-title{margin:0;font:500 clamp(17px,5.4vw,24px)/1.4 ui-monospace,"Roboto Mono",Menlo,monospace;color:#fff;text-align:center}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .aw-art{flex:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:150px;margin:0;font:700 clamp(8px,2.5vw,11px)/1.25 ui-monospace,"Roboto Mono",Menlo,monospace;color:#bdbdbd;white-space:pre;overflow:hidden}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-sls{margin-top:0}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-t{font-weight:800!important;color:#fff!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-h,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-ct{color:#9b9b9b!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-cd{margin:16px 0 4px}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-cd i{width:11px!important;height:11px!important;border-radius:50%!important;background:#5c5c5c!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-cd i.on{background:#eee!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth :is(.tg-btn.f,.tg-fab){background:#ababab!important;color:#0d0d0d!important;font-weight:800!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-fab svg{color:#0d0d0d;stroke:#0d0d0d}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-btn{height:60px;border-radius:30px!important;font-size:18px!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-btn.t{background:transparent!important;color:#bdbdbd!important;font-size:15px!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-f input{background:#242424!important;color:#fff!important;border-radius:22px!important;border-color:#3a3a3a!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-f>span{color:#9b9b9b}
+html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-f input:focus+span,html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app #auth .tg-f input:not(:placeholder-shown)+span{background:#1a1a1a!important;border-radius:6px}
+</style>
+<script id="ascii-auth-js">
+(()=>{
+const ART=[
+ ['#######..#####.','#######.#######','..###...##...##','..###...##...##','..###...##...##','..###...##...##','..###...#######','..###....#####.'],
+ ['.......###.','......###..','.....###...','....######.','.....###...','....###....','...###.....','..##.......'],
+ ['...#####...','..##...##..','..##...##..','.#########.','.####.####.','.###...###.','.####.####.','.#########.'],
+ ['.....#.....','....###....','...#####...','###########','.#########.','...#####...','..###.###..','.##.....##.']];
+const draw=a=>a.map((r,y)=>[...r].map((c,x)=>c==='#'?'%%':r[x-1]==='#'?'::':'  ').join('')).join('\n');
+const au=document.getElementById('auth');let obs;
+function deco(){
+  const w=au.querySelector('.tg-w'),sl=au.querySelector('#aslides');
+  if(!w||!sl||w.querySelector('.aw-art'))return;
+  sl.insertAdjacentHTML('beforebegin','<p class="aw-title">Welcome to TO</p><pre class="aw-art" aria-hidden="true"></pre>');
+  const pre=w.querySelector('.aw-art');
+  const paint=()=>{const i=Math.max(0,[...sl.children].findIndex(x=>x.classList.contains('on')));
+    if(pre.dataset.i==i)return;pre.dataset.i=i;pre.textContent=draw(ART[i%ART.length]);
+    if(!matchMedia('(prefers-reduced-motion:reduce)').matches)pre.animate([{opacity:0,filter:'blur(12px)',scale:'.9'},{opacity:1,filter:'blur(0px)',scale:'1'}],{duration:600,easing:'cubic-bezier(.22,1,.36,1)'})};
+  obs?.disconnect();obs=new MutationObserver(paint);obs.observe(sl,{subtree:true,attributes:true,attributeFilter:['class']});paint();
+}
+new MutationObserver(deco).observe(au,{childList:true});deco();
+})();
+</script>
+<script id="auth-steps-motion">
+(()=>{
+if(matchMedia('(prefers-reduced-motion:reduce)').matches)return;
+const au=document.getElementById('auth'),E='cubic-bezier(.22,1,.36,1)',S='cubic-bezier(.3,1.45,.5,1)';
+const rest={opacity:1,filter:'blur(0px)',translate:'0 0',scale:'1',visibility:'visible'};
+const from=(el,k,d=560,delay=0,ease=E)=>el.animate([k,rest],{duration:d,delay,easing:ease,fill:'backwards'});
+const kids=(step,x)=>[...step.children].filter(c=>c.offsetParent).forEach((c,i)=>
+  from(c,{opacity:0,filter:'blur(12px)',translate:`${x}px 14px`,scale:'.94'},600,90+i*60));
+let seen=new WeakSet(),obs;
+function bind(){
+  const steps=[...au.querySelectorAll('.tg-s')];
+  if(!steps.length||seen.has(steps[0]))return;seen.add(steps[0]);
+  obs?.disconnect();
+  const was=new Map(steps.map(x=>[x,x.classList.contains('cur')])),side=new Map();
+  obs=new MutationObserver(()=>steps.forEach(x=>{
+    const now=x.classList.contains('cur');const old=side.get(x);side.set(x,x.classList.contains('prev'));if(now===was.get(x))return;was.set(x,now);
+    const dir=x.classList.contains('prev')?-1:1;
+    if(now)kids(x,old?-60:60);
+    else{
+      x.animate([rest,{opacity:0,filter:'blur(16px)',translate:`${dir*70}px 0`,scale:'.92',visibility:'visible'}],{duration:380,easing:E});}
+    const b=au.querySelector('.tg-bot');if(b&&now)from(b,{opacity:.3,filter:'blur(6px)',translate:'0 26px'},520,0,S);
+  }));
+  steps.forEach(x=>side.set(x,x.classList.contains('prev')));
+  steps.forEach(x=>obs.observe(x,{attributes:true,attributeFilter:['class']}));
+  const cur=au.querySelector('.tg-s.cur')||steps[0];kids(cur,0);
+  const b=au.querySelector('.tg-bot');if(b)from(b,{opacity:0,filter:'blur(10px)',translate:'0 40px'},700,250,S);
+  /* смена текста на слайдах */
+  au.querySelectorAll('.tg-sl').forEach(sl=>{let on=sl.classList.contains('on');
+    new MutationObserver(()=>{const n=sl.classList.contains('on');if(n&&!on)from(sl,{opacity:0,filter:'blur(10px)',translate:'40px 0'});on=n})
+      .observe(sl,{attributes:true,attributeFilter:['class']})});
+}
+new MutationObserver(bind).observe(au,{childList:true});bind();
+})();
 </script>
 </body>
 </html>
