@@ -1147,12 +1147,22 @@ function rowHTML(c,nid){const l=c.m[c.m.length-1];
  return `<div class="rw" data-id="${c.id}"><div class="act l"><button data-s="pin" style="background:#838383">${ico('pin')}${c.pin?'Открепить':'Закрепить'}</button></div><div class="act r"><button data-s="mute" style="background:#a1a1a1">${ico(c.mute?'bell':'bellx')}${c.mute?'Звук':'Без звука'}</button><button data-s="del" style="background:#646464">${ico('trash')}Удалить</button></div>
  <div class="row ${window.stCls?stCls(c):''} ${c.pin?'pinned':''} ${c.id===nid?'new':''}"><div class="sel"><i class="${sel.has(c.id)?'on':''}"></i></div>${avh(c,58,21)}<div class="mid"><div class="l1"><span class="nm">${esc(c.n)}${window.tpb&&!c.saved?tpb(c.peer)+(window.gst?gst(c.peer):''):''}${c.mute?ico('bellx'):''}</span><span class="tm">${S.ck&&l&&l.k!=='in'?ico(l.rd?'ck':'c1'):''}${l?ft(l.ts):''}</span></div><div class="l2"><span class="pv">${l?(S.prev?`${l.k==='in'?'':'<b>Вы: </b>'}${esc(pv(l))}`:'Сообщение'):''}</span>${c.u?`<span class="bdg ${c.mute?'mu':''}">${c.u}</span>`:c.pin?ico('pin'):''}</div></div></div></div>`}
 /* меняются только изменившиеся строки, остальные не перерисовываются и не мигают */
+function morph(e,a,b){if(a.isEqualNode(b))return;
+  for(const {name} of [...a.attributes])if(name!=='class'&&!b.hasAttribute(name))e.removeAttribute(name);
+  for(const {name,value} of [...b.attributes])if(name!=='class'&&a.getAttribute(name)!==value)e.setAttribute(name,value);
+  a.classList.forEach(c=>{if(!b.classList.contains(c))e.classList.remove(c)});
+  b.classList.forEach(c=>{if(!a.classList.contains(c))e.classList.add(c)});
+  const x=a.childNodes,y=b.childNodes,z=e.childNodes;
+  if(x.length===y.length&&x.length===z.length&&[...x].every((n,i)=>n.nodeName===y[i].nodeName&&n.nodeName===z[i].nodeName))
+    x.forEach((n,i)=>{if(n.nodeType===1)morph(z[i],n,y[i]);else if(n.nodeValue!==y[i].nodeValue)z[i].nodeValue=y[i].nodeValue});
+  else e.replaceChildren(...b.cloneNode(true).childNodes)}
 function patchRows(box,html){const t=document.createElement('template');t.innerHTML=html;
- const old=new Map([...box.children].filter(e=>e.dataset.id).map(e=>[e.dataset.id,e]));
- const next=[...t.content.children].map(n=>{const src=n.outerHTML,o=old.get(n.dataset.id);
-  if(o&&o._src===src)return o;n._src=src;if(o)n.dataset.mo='1';return n});
- next.forEach((n,i)=>{if(box.children[i]!==n)box.insertBefore(n,box.children[i]||null)});
- while(box.children.length>next.length)box.lastElementChild.remove()}
+  const old=new Map([...box.children].filter(e=>e.dataset.id).map(e=>[e.dataset.id,e]));
+  const next=[...t.content.children].map(n=>{const o=old.get(n.dataset.id);
+   if(o&&o._tpl){morph(o,o._tpl,n);o._tpl=n;return o}
+   const e=document.importNode(n,true);e._tpl=n;return e});
+  next.forEach((n,i)=>{if(box.children[i]!==n)box.insertBefore(n,box.children[i]||null)});
+  while(box.children.length>next.length)box.lastElementChild.remove()}
 function renderList(nid){
   const q=$('#q').value.trim().toLowerCase();
   const vis=chats.filter(c=>!c.saved||c.m.length);
@@ -1855,7 +1865,7 @@ $('#dn').onclick=()=>$('#msgs').scrollTo({top:1e9,behavior:'smooth'});
 #app#app #p3 .stx button{flex:none;height:40px;padding:0 16px;border-radius:20px;background:#1d1d1f;color:#bbb;transition:border-radius .4s var(--sp),background .2s}
 #app#app #p3 .stx button[aria-selected=true]{border-radius:12px;background:#d3e3fd;color:#062e6f}
 #app#app.mc #msgs .m:not(.in){background:var(--mc);color:#fff}
-#app#app.sq .av{border-radius:32%}
+
 #app#app #rows .row.net .av::after,#app#app #rows .row.away .av::after{content:"";position:absolute;right:0;bottom:0;width:13px;height:13px;border-radius:50%;background:#34c759;border:2.5px solid #161618}
 #app#app #rows .row.away .av::after{background:#ffb020}
 </style>
@@ -2655,7 +2665,7 @@ const _ap=apply;apply=()=>{_ap();$('#app').classList.toggle('cmp',!!S.cmp)};
 $('#t').onkeydown=e=>{if(e.key==='Enter'&&!e.isComposing&&(S.ent??1))send()};
 
 Object.assign(DEF,{ntf:1,snd:1,vib:1,st:1,rr:1,mc:'',sq:0});S={...DEF,...S};
-const _ap2=apply;apply=()=>{_ap2();const A=$('#app');A.classList.toggle('sq',!!S.sq);A.classList.toggle('mc',!!S.mc);A.style.setProperty('--mc',S.mc||'transparent')};
+const _ap2=apply;apply=()=>{_ap2();const A=$('#app');A.classList.toggle('mc',!!S.mc);A.style.setProperty('--mc',S.mc||'transparent')};
 window.ping=t=>{if(S.ntf)toast(t);if(S.vib)navigator.vibrate?.(60);if(S.snd)try{const c=ping.c||=new AudioContext(),o=c.createOscillator(),g=c.createGain();o.frequency.value=880;g.gain.setValueAtTime(.12,c.currentTime);g.gain.exponentialRampToValueAtTime(.001,c.currentTime+.25);o.connect(g).connect(c.destination);o.start();o.stop(c.currentTime+.25)}catch(e){}};
 /* статус сети: Supabase Presence + profiles.last_seen */
 let pc=null,pid=null,net={},left={};
@@ -2681,7 +2691,7 @@ const exp=()=>{const d=chats.map(c=>({чат:c.n,сообщения:c.m.map(m=>(
 const _rs=renderSet;renderSet=function(){if(window.__newSet){window.__newSet();return}_rs();const bar=$('#p3 .st-tabs');if(!bar)return;
  const pans=[
  card(tgi('ck','Отправка по Enter','Отправлять клавишей ввода','ent'))+card(tgi('eye','Текст в списке чатов','Начало последнего сообщения','prev')+tgi('ck','Галочки в сообщениях','Статус доставки и прочтения','ck'))+card(head('Реакция по двойному касанию')+pick('qr',['❤️','👍','🔥','😂','😮']),'pad')+card(li('ck','Прочитать все','Сбросить счётчики непрочитанных','data-x="read"','')),
- card(head('Размер текста: <span id="sxfv">'+S.fs+' px</span>')+`<input type="range" id="fs" min="14" max="22" value="${S.fs}" style="--p:${fsP(S.fs)};width:100%" aria-label="Размер текста">`,'pad')+card(head('Цвет моих сообщений')+pick('mc',['','#2563eb','#7c4dff','#1f9d55','#d6336c'],1),'pad')+card(tgi('eye','Компактный список','Больше чатов на экране','cmp')+tgi('eye','Квадратные аватарки','Скруглённые квадраты вместо кругов','sq')+tgi('bolt','Анимации','Плавные переходы и эффекты','anim')),
+ card(head('Размер текста: <span id="sxfv">'+S.fs+' px</span>')+`<input type="range" id="fs" min="14" max="22" value="${S.fs}" style="--p:${fsP(S.fs)};width:100%" aria-label="Размер текста">`,'pad')+card(head('Цвет моих сообщений')+pick('mc',['','#2563eb','#7c4dff','#1f9d55','#d6336c'],1),'pad')+card(tgi('eye','Компактный список','Больше чатов на экране','cmp')+tgi('bolt','Анимации','Плавные переходы и эффекты','anim')),
  card(tgi('bolt','Всплывающие уведомления','О новых сообщениях в приложении','ntf')+tgi('bolt','Звук','Сигнал при новом сообщении','snd')+tgi('bolt','Вибрация','Если устройство поддерживает','vib'))+card(li('bellx','Проверить уведомление','Показать пример','data-x="test"','')),
  card(tgi('eye','Показывать мой статус','«В сети» и время последнего визита','st')+tgi('ck','Отчёты о прочтении','Собеседник видит, что вы прочитали','rr')),
  card(li('mark','Избранное','Сохранённые сообщения','data-a="sv"','')+li('doc','Экспорт чатов','Скачать переписку файлом','data-x="exp"',''))+card(li('reset','Сбросить настройки','Вернуть значения по умолчанию','data-a="rst"',''))+card(li('exit','Выйти из аккаунта','','data-a="out"','')+li('trash','Удалить все чаты','Без возможности восстановить','data-a="clr"','','er'))];
@@ -3029,22 +3039,31 @@ window.copyTxt=async function(s){
 (()=>{
 const ICON="data:image/png;base64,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";let ids=new Set(),last,busy=false,beige=false;
 try{beige=localStorage.getItem('tp-beige')==='1'}catch(e){}
+window.tpHas=()=>ids.has(uid);window.tpIcon=ICON;
 window.tpb=id=>id&&ids.has(id)?`<img class="tpb" src="${ICON}" alt="TO Premium">`:'';
 const theme=()=>window.tpxApply?.(ids.has(uid));
 async function load(){const r=await SB.from('premium').select('user_id');if(r.error)return;const n=new Set(r.data.map(x=>x.user_id));const ch=[...n].join()!==[...ids].join();ids=n;theme();if(ch){renderList();refill()}}
 function refill(){document.querySelectorAll('.tp-card').forEach(e=>{e.innerHTML='';fill(e)})}
 const cardC={k:'',h:'',t:0};
 async function fill(el){
-  const HEAD=`<h3><img src="${ICON}" alt="">TO Premium</h3>`,ck=uid+'|'+(!!me.a)+'|'+!!(me.b||'').trim();
-  if(uid&&!ids.has(uid)&&cardC.k===ck&&cardC.h){el.innerHTML=cardC.h;if(Date.now()-cardC.t<20000)return}
-  else el.innerHTML=HEAD;
-  if(!uid){el.insertAdjacentHTML('beforeend','<span>Войдите в аккаунт, чтобы получить Premium.</span>');return}
-  if(ids.has(uid)){el.insertAdjacentHTML('beforeend','<span>Premium активен: значок у имени, темы и обои, чёрный список, закрытые ЛС, исчезающие сообщения, ПИН-код и сохранение чатов.</span>');window.tpx?.(el);return}
+  const on=!!uid&&ids.has(uid),ck=uid+'|'+(!!me.a)+'|'+!!(me.b||'').trim();
+  const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
+  const hero=(sub,extra='')=>`<div class="px-hero"><i><img src="${ICON}" alt=""></i><h3>TO Premium</h3><p>${sub}</p>${extra}</div>`;
+  const note=document.querySelector('#p3 .mn-pr small');if(note)note.textContent=on?'Активен':'Бесплатно за 3 задания';
+  if(!uid){el.innerHTML=hero('Войдите в аккаунт, чтобы получить Premium.');return}
+  if(on){el.innerHTML=hero('Все функции открыты','<span class="px-badge">✓ Активен</span>');window.tpx?.(el);return}
+  if(cardC.k===ck&&cardC.h){el.innerHTML=cardC.h;if(Date.now()-cardC.t<20000)return}
+  else el.innerHTML=hero('Бесплатно за три простых задания');
   const r=await SB.from('messages').select('id',{count:'exact',head:true}).eq('sender_id',uid),n=Math.min(r.count||0,10);
-  const t=[['Поставить фото профиля',!!me.a],['Заполнить «О себе»',!!(me.b||'').trim()],[`Отправить 10 сообщений (${n}/10)`,n>=10]];
+  const t=[['Поставить фото профиля',!!me.a,me.a?'Готово':'В разделе «Мой профиль»'],['Заполнить «О себе»',!!(me.b||'').trim(),(me.b||'').trim()?'Готово':'В разделе «Мой профиль»'],['Отправить 10 сообщений',n>=10,n>=10?'Готово':n+' из 10']];
   if(!el.isConnected)return;
-  const hh=HEAD+t.map((x,i)=>`<div class="tp-t ${i?i===2?'last':'':'first'}"><span>${x[0]}</span><b>${x[1]?'✓':'—'}</b></div>`).join('')+`<span>Premium даёт: чёрный список (заблокированный не сможет вам писать), закрытые ЛС, исчезающие сообщения, быстрые фразы, ПИН-код, темы, обои и значок.</span><button data-tp="get" ${t.every(x=>x[1])?'':'disabled'}>Получить Premium</button>`;
-  const prev=cardC.h;cardC.k=ck;cardC.h=hh;cardC.t=Date.now();if(prev!==hh||!el.querySelector('.tp-t'))el.innerHTML=hh}
+  const done=t.filter(x=>x[1]).length;
+  const f=[['Значок у имени','<path d="M12 3l2.7 5.8 6.3.7-4.7 4.3 1.3 6.2L12 17l-5.6 3 1.3-6.2L3 9.500l6.3-.7z"/>'],['Закрытые ЛС','<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>'],['Чёрный список','<circle cx="12" cy="12" r="9"/><path d="M6 6l12 12"/>'],['Исчезающие сообщения','<circle cx="12" cy="13" r="8"/><path d="M12 9v4l3 2M9 2h6"/>'],['ПИН-код на вход','<circle cx="8" cy="12" r="4"/><path d="M12 12h9v4M17 12v3"/>'],['Быстрые фразы','<path d="M13 3L5 14h6l-1 7 9-12h-6z"/>']];
+  const hh=hero('Бесплатно за три простых задания',`<div class="px-bar" role="progressbar" aria-valuenow="${done}" aria-valuemax="3" aria-label="Выполнено заданий">${t.map((x,i)=>`<b class="${i<done?'on':''}"></b>`).join('')}</div><small>Выполнено ${done} из 3</small>`)
+   +`<section class="px-s"><h4>Задания</h4>${t.map(x=>`<div class="px-row ${x[1]?'ok':''}"><i>${x[1]?'✓':''}</i><span><strong>${x[0]}</strong><small>${x[2]}</small></span></div>`).join('')}</section>`
+   +`<section class="px-s"><h4>Что откроется</h4><div class="px-grid">${f.map(x=>`<div>${svg(x[1])}<span>${x[0]}</span></div>`).join('')}</div></section>`
+   +`<button class="px-main" data-tp="get" ${done===3?'':'disabled'}>${done===3?'Получить Premium':'Сначала выполните задания'}</button>`;
+  cardC.k=ck;cardC.h=hh;cardC.t=Date.now();el.innerHTML=hh}
 {const root=document.getElementById('p3')||document.body;new MutationObserver(()=>root.querySelectorAll('.tp-card:empty').forEach(fill)).observe(root,{childList:true,subtree:true})}
 document.addEventListener('click',async e=>{const b=e.target.closest('[data-tp]');if(!b||busy)return;
   if(b.dataset.tp==='theme'){beige=!beige;try{localStorage.setItem('tp-beige',beige?'1':'0')}catch(e){}theme();return refill()}
@@ -3118,8 +3137,8 @@ const apply=a=>{on=a;const app=document.getElementById('app'),t=on&&T[th]&&th!==
 window.tpxApply=apply;
 const refill=()=>renderSet();
 window.tpx=el=>{
- el.insertAdjacentHTML('beforeend',`<h4>Сохранить переписку</h4><select aria-label="Чат"></select><button data-x="save">Скачать .txt</button>`);
- const q=el.querySelector('select');chats.forEach((c,i)=>q.add(new Option(c.n,i)))};
+ el.insertAdjacentHTML('beforeend',`<section class="px-s px-chats"><h4>Переписка</h4><select class="tp-st" aria-label="Чат"></select><button data-x="save">Скачать .txt</button></section>`);
+ const q=el.querySelector('.tp-st');chats.forEach((c,i)=>q.add(new Option(c.n,i)))};
 const pick=()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=async()=>{try{
  const im=await createImageBitmap(f.files[0]),k=Math.min(1,1280/Math.max(im.width,im.height)),c=document.createElement('canvas');
  c.width=im.width*k;c.height=im.height*k;c.getContext('2d').drawImage(im,0,0,c.width,c.height);
@@ -3150,11 +3169,10 @@ const set=(k,v)=>{try{v==null?localStorage.removeItem(k):localStorage.setItem(k,
 const phrases=()=>(get('tp-q')??'Привет!\nСейчас занят, отвечу позже\nДоговорились').split('\n').map(x=>x.trim()).filter(Boolean);
 const base=window.tpx;
 window.tpx=el=>{base(el);
- el.insertAdjacentHTML('beforeend',`<h4>Быстрые фразы: напишите / в чате</h4><textarea rows="4" aria-label="Фразы, по одной в строке"></textarea><button data-m="q">Сохранить фразы</button>
-<h4>Статистика</h4><select class="tp-st" aria-label="Чат для статистики"></select><button data-m="st">Посчитать</button><span class="tp-out"></span>
-<h4>ПИН-код на вход</h4>${get('tp-pin')?'<button data-m="off">Отключить ПИН</button>':'<input inputmode="numeric" type="password" maxlength="4" placeholder="4 цифры" aria-label="Новый ПИН"><button data-m="pin">Включить ПИН</button>'}`);
- el.querySelector('textarea').value=phrases().join('\n');
- const q=el.querySelector('.tp-st');chats.forEach((c,i)=>q.add(new Option(c.n,i)))};
+ el.querySelector('.px-chats')?.insertAdjacentHTML('beforeend','<button data-m="st">Статистика</button><span class="tp-out" aria-live="polite"></span>');
+ el.insertAdjacentHTML('beforeend',`<section class="px-s px-phr"><h4>Быстрые фразы</h4><p>По одной в строке. В чате напишите / и выберите нужную.</p><textarea rows="4" aria-label="Фразы, по одной в строке"></textarea><button data-m="q">Сохранить фразы</button></section>
+<section class="px-s px-pin"><h4>ПИН-код на вход</h4>${get('tp-pin')?'<p>Включён. Спрашивается при открытии приложения.</p><button class="px-alt" data-m="off">Отключить ПИН</button>':'<p>Четыре цифры для защиты от посторонних.</p><input inputmode="numeric" type="password" maxlength="4" placeholder="••••" aria-label="Новый ПИН"><button data-m="pin">Включить ПИН</button>'}</section>`);
+ el.querySelector('textarea').value=phrases().join('\n')};
 document.addEventListener('click',e=>{const b=e.target.closest('[data-m]');if(!b)return;const card=b.closest('.tp-sec,.tp-card'),a=b.dataset.m;
  if(a==='q'){set('tp-q',card.querySelector('textarea').value);toast('Фразы сохранены')}
  if(a==='st'){const c=chats[card.querySelector('.tp-st').value];if(!c)return;const mine=c.m.filter(m=>m.k!=='in').length;
@@ -4018,15 +4036,15 @@ html body #app#app #chat .wall>canvas:not(.ny){display:none}
 try{(()=>{
 if(new URLSearchParams(location.search).get('ny')==='0')return;
 const rm=matchMedia('(prefers-reduced-motion:reduce)');
-const L=[[document.getElementById('list'),-1],[document.querySelector('#chat .wall'),0]].filter(a=>a[0]).map(([h,z])=>{const c=document.createElement('canvas');c.className='ny';c.style.zIndex=z;h.prepend(c);return{h,c,x:c.getContext('2d'),W:0,H:0,P:[]}});
+const L=[[document.getElementById('list'),-1],[document.querySelector('#chat .wall'),0],[document.getElementById('prof'),-1]].filter(a=>a[0]).map(([h,z])=>{const c=document.createElement('canvas');c.className='ny';c.style.zIndex=z;if(h.id==='prof'){const w=document.createElement('div');w.style.cssText='position:sticky;top:0;height:0;z-index:-1';w.append(c);h.prepend(w);new MutationObserver(()=>{if(w.parentNode!==h)h.prepend(w)}).observe(h,{childList:true})}else h.prepend(c);return{h,c,x:c.getContext('2d'),W:0,H:0,P:[]}});
 const mk=(l,i)=>{const f=false;return{x:Math.random()*l.W,y:i?Math.random()*l.H:-12,r:1+Math.random()*2.6,v:.3+Math.random()*.8,s:Math.random()*6.28,w:.3+Math.random()*.7,f,a:.4+Math.random()*.45,q:Math.random()*6.28,vq:(Math.random()-.5)*.025}};
 const flake=(x,p)=>{x.save();x.translate(p.x,p.y);x.rotate(p.q);x.strokeStyle=`rgba(255,255,255,${p.a})`;x.lineWidth=1.3;x.lineCap='round';x.beginPath();
  for(let i=0;i<6;i++){x.rotate(Math.PI/3);x.moveTo(0,0);x.lineTo(0,-p.r);x.moveTo(0,-p.r*.55);x.lineTo(p.r*.28,-p.r*.8);x.moveTo(0,-p.r*.55);x.lineTo(-p.r*.28,-p.r*.8)}
  x.stroke();x.restore()};
-const draw=l=>{const x=l.x;x.clearRect(0,0,l.W,l.H);for(const p of l.P){if(p.f)flake(x,p);else{x.fillStyle=`rgba(255,255,255,${p.a})`;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}}};
+const draw=l=>{const x=l.x;x.clearRect(0,0,l.W,l.H);for(const p of l.P){if(!window.__dots)flake(x,{x:p.x,y:p.y,q:p.q,a:p.a,r:p.r*2.2});else{x.fillStyle=`rgba(255,255,255,${p.a})`;x.beginPath();x.arc(p.x,p.y,p.r,0,7);x.fill()}}};
 let t=0,raf=0;
 const tick=()=>{t+=.016;const wind=Math.sin(t*.4)*.35;for(const l of L){if(!l.W)continue;for(const p of l.P){p.y+=p.v*(p.f?.7:1);p.x+=Math.sin(p.s+t*p.w)*.4+wind*p.v;p.q+=p.vq;if(p.y>l.H+12||p.x<-20||p.x>l.W+20){Object.assign(p,mk(l,0));if(Math.random()<.3)p.x=Math.random()*l.W}}draw(l)}raf=requestAnimationFrame(tick)};
-const rs=l=>{const d=Math.min(devicePixelRatio||1,2),w=l.h.clientWidth,h=l.h.clientHeight;if(!w||!h)return;l.W=w;l.H=h;l.c.width=w*d;l.c.height=h*d;l.x.setTransform(d,0,0,d,0,0);
+const rs=l=>{const d=Math.min(devicePixelRatio||1,2),w=l.h.clientWidth,h=l.h.clientHeight;if(!w||!h)return;l.W=w;l.H=h;l.c.width=w*d;l.c.height=h*d;l.c.style.width=w+'px';l.c.style.height=h+'px';l.x.setTransform(d,0,0,d,0,0);
  l.P=Array.from({length:Math.round(Math.max(40,Math.min(120,w*h/9000)))},()=>mk(l,1));if(rm.matches)draw(l)};
 const run=()=>{cancelAnimationFrame(raf);raf=0;if(!document.hidden&&!rm.matches)raf=requestAnimationFrame(tick)};
 L.forEach(l=>{rs(l);if(window.ResizeObserver)new ResizeObserver(()=>rs(l)).observe(l.h)});
@@ -5115,18 +5133,18 @@ window.tpx=el=>{base&&base(el);
   const miss=ids.filter(i=>!nm[i]&&!(chats.find(c=>c.peer===i)));
   if(miss.length)SB.from('profiles').select('id,name,username').in('id',miss).then(r=>{if(r.data){r.data.forEach(x=>nm[x.id]=x.name||('@'+x.username));redraw()}});
   const label=i=>{const c=chats.find(c=>c.peer===i);return esc(c?c.n:nm[i]||'Пользователь')};
-  const list=ids.length?ids.map(i=>`<div class="tp-t"><span>${label(i)}</span><button data-tpp="unb" data-id="${i}" style="height:36px;margin:0;padding:0 14px;font-size:13px">Разблокировать</button></div>`).join(''):'<span>Пока никого. Заблокировать можно в меню чата (удерживайте чат в списке).</span>';
-  el.insertAdjacentHTML('beforeend',`<h4>Приватность: закрытые ЛС</h4><span>Когда включено, вам смогут писать только те, кому вы написали первым. Остальные получат отказ.</span><button data-tpp="closed">${cfg.closed?'Выключить закрытые ЛС':'Включить закрытые ЛС'}</button>
-<h4>Чёрный список</h4>${list}
-<h4>Исчезающие сообщения</h4><span>Ваши сообщения в чатах удаляются у всех через выбранное время. Работает, пока приложение открыто.</span><select class="tp-ad" aria-label="Автоудаление">${[[0,'Выключено'],[1,'Через 1 час'],[24,'Через 24 часа'],[168,'Через 7 дней']].map(x=>`<option value="${x[0]}" ${x[0]===ad?'selected':''}>${x[1]}</option>`).join('')}</select>`)};
+  const list=ids.length?ids.map(i=>`<div class="px-row"><span><strong>${label(i)}</strong></span><button class="px-mini" data-tpp="unb" data-id="${i}">Разблокировать</button></div>`).join(''):'<p>Пока никого. Удерживайте чат в списке, чтобы заблокировать собеседника.</p>';
+  el.insertAdjacentHTML('beforeend',`<section class="px-s px-dm"><h4>Приватность</h4><button class="px-row px-tg ${cfg.closed?'on':''}" data-tpp="closed" role="switch" aria-checked="${cfg.closed}"><span><strong>Закрытые ЛС</strong><small>Писать смогут только те, кому вы написали первым</small></span><em></em></button></section>
+<section class="px-s px-bl"><h4>Чёрный список</h4>${list}</section>
+<section class="px-s px-ad"><h4>Исчезающие сообщения</h4><p>Ваши сообщения удаляются у всех через выбранное время, пока приложение открыто.</p><div class="px-seg" role="radiogroup" aria-label="Автоудаление">${[[0,'Выкл'],[1,'1 час'],[24,'24 часа'],[168,'7 дней']].map(x=>`<button data-tpp="ad" data-v="${x[0]}" role="radio" aria-checked="${x[0]===ad}">${x[1]}</button>`).join('')}</div></section>`)};
 document.addEventListener('click',async e=>{
   const b=e.target.closest('[data-tpp]');if(!b)return;const a=b.dataset.tpp;
   if(a==='closed'){const v=!cfg.closed;const r=await SB.from('premium_settings').upsert({user_id:uid,dm_closed:v});
     if(r.error)return missing(r.error)?need():toast('Не удалось: '+r.error.message);
-    cfg.closed=v;toast(v?'Закрытые ЛС включены':'Закрытые ЛС выключены');redraw()}
+    cfg.closed=v;toast(v?'Закрытые ЛС включены':'Закрытые ЛС выключены');b.classList.toggle('on',v);b.setAttribute('aria-checked',v);setTimeout(redraw,460)}
   if(a==='unb'){const id=b.dataset.id,r=await SB.from('blocks').delete().eq('blocker',uid).eq('blocked',id);
     if(r.error)return toast('Не удалось: '+r.error.message);blocked.delete(id);hint();redraw();toast('Пользователь разблокирован')}});
-document.addEventListener('change',e=>{const t=e.target.closest&&e.target.closest('.tp-ad');if(!t)return;set('tp-ad',+t.value?t.value:null);toast(+t.value?'Автоудаление включено':'Автоудаление выключено');sweep()});
+document.addEventListener('click',e=>{const b=e.target.closest('[data-tpp="ad"]');if(!b)return;const v=+b.dataset.v;set('tp-ad',v||null);b.parentNode.querySelectorAll('button').forEach(x=>x.setAttribute('aria-checked',x===b));toast(v?'Автоудаление включено':'Автоудаление выключено');sweep()});
 /* исчезающие сообщения */
 async function sweep(){
   const h=+get('tp-ad')||0;if(!h||!uid||!prem()||typeof chats==='undefined')return;
@@ -5200,17 +5218,20 @@ html body #app#app#app#app #chat #t{font-size:max(16px,var(--fs,16px))}
 /* Настройки: один слой в стиле Material 3 Expressive (вместо вкладок, дублирующего поиска и быстрых кнопок) */
 (()=>{
 const p3=document.getElementById('p3');if(!p3)return;
-const X={npv:1,snow:0};
+const X={npv:1,snow:1,sk:1};
 try{Object.assign(X,JSON.parse(localStorage.getItem('to-x')||'{}'))}catch(e){}
-const snow=()=>document.getElementById('app').classList.toggle('nosnow',!X.snow);snow();
+const snow=()=>{window.__dots=!X.sk;document.getElementById('app').classList.toggle('nosnow',!X.snow)};snow();
+document.getElementById('nw')?.insertAdjacentHTML('beforebegin','<button class="nb r" id="snw" aria-label="Выбор снега">❄</button>');
+document.getElementById('snw')?.addEventListener('click',()=>{if(!X.snow){X.snow=1;X.sk=1}else if(X.sk)X.sk=0;else X.snow=0;snow();try{localStorage.setItem('to-x',JSON.stringify(X))}catch(e){}
+p3.querySelector('[data-sx="snow"] .sx-sw')?.classList.toggle('on',!!X.snow);try{toast(!X.snow?'Снег выключен':X.sk?'Снежинки':'Точки')}catch(e){}});
 const sv=()=>{snow();try{localStorage.setItem('to-x',JSON.stringify(X))}catch(e){}};
 const _ping=window.ping;
 if(typeof _ping==='function')window.ping=t=>_ping(X.npv?t:'Новое сообщение');
 let Q='',T=-1,Y=0;
-const TABS=['Кастомизация','Устройства','Конфиденциальность','Уведомления','Файлы'];
+const TABS=['Кастомизация','Устройства','Конфиденциальность','Уведомления','Файлы','TO Premium'];
 const sc=()=>p3.closest('.pane')||p3;
 const svg=d=>`<svg viewBox="0 0 24 24" aria-hidden="true">${d}</svg>`;
-const M={me:'<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6z"/>',
+const M={pr:`<image href="${window.tpIcon}" width="24" height="24"/>`,me:'<circle cx="12" cy="8" r="4"/><path d="M4 20c0-4 4-6 8-6s8 2 8 6z"/>',
 cu:'<path d="M4 8h9m5 0h2M4 16h2m5 0h9"/><circle cx="15.5" cy="8" r="2.5"/><circle cx="8.5" cy="16" r="2.5"/>',
 ch:'<path d="M4 5h16v11H10l-4 4v-4H4z"/>',
 lk:'<rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V8a4 4 0 0 1 8 0v3"/>',
@@ -5220,8 +5241,8 @@ fd:'<path d="M3 6h6l2 2h10v11H3z"/>',dv:'<rect x="7" y="3" width="10" height="18
 sn:'<path d="M12 2v20M3.3 7l17.4 10M3.3 17L20.7 7"/>',
 ex:'<path d="M10 4H5v16h5M14 8l4 4-4 4m4-4H9"/>'};
 const row=(i,t,d,at,end,c='')=>`<button class="mn-r ${c}" ${at}><i>${svg(M[i])}</i><span><strong>${t}</strong>${d?`<small>${d}</small>`:''}</span>${end===undefined?'<em></em>':end}</button>`;
-const menu=()=>`<nav class="mn">${row('me','Персонализация','','data-a="pf"','')}${row('cu','Кастомизация','','data-go="0"','')}${row('lk','Конфиденциальность','','data-go="2"','')}${row('nt','Уведомления','','data-go="3"','')}${row('fd','Файлы','','data-go="4"','')}${row('dv','Устройства','','data-go="1"','')}${row('sv','Избранное','','data-a="sv"','')}${row('sn','Снежинки','','data-sx="snow"',sw(X.snow))}<hr>${row('ex','Выйти из аккаунта','','data-a="out"','','red')}</nav>`;
-function go(k){const el=sc();if(T<0&&k>=0)Y=el.scrollTop;T=k;tabs();el.scrollTop=k<0?Y:0}
+const menu=()=>`<nav class="mn">${row('pr','TO Premium',window.tpHas?.()?'Активен':'Бесплатно за 3 задания','data-go="5"',undefined,'mn-pr')}${row('me','Персонализация','','data-a="pf"','')}${row('cu','Кастомизация','','data-go="0"','')}${row('lk','Конфиденциальность','','data-go="2"','')}${row('nt','Уведомления','','data-go="3"','')}${row('fd','Файлы','','data-go="4"','')}${row('dv','Устройства','','data-go="1"','')}${row('sv','Избранное','','data-a="sv"','')}${row('sn','Снежинки','','data-sx="snow"',sw(X.snow))}<hr>${row('ex','Выйти из аккаунта','','data-a="out"','','red')}</nav>`;
+function go(k){p3.classList.add('mo-blur');clearTimeout(go.t);go.t=setTimeout(()=>p3.classList.remove('mo-blur'),1500);const el=sc();if(T<0&&k>=0)Y=el.scrollTop;T=k;tabs();el.scrollTop=k<0?Y:0}
 document.getElementById('m3')?.addEventListener('click',e=>{if(e.target.closest('[data-n="2"]')&&T>=0)go(-1)});
 function tabs(){const r=p3.querySelector('.s3x');if(!r)return;p3.classList.toggle('mn-sub',T>=0);r.querySelectorAll('[data-tab]').forEach(x=>x.classList.toggle('s3x-on',+x.dataset.tab===T));const h=r.querySelector('.mn-top h2');if(h)h.textContent=TABS[T]||''}
 const card=(h,c='')=>`<div class="sx-c ${c}">${h}</div>`,head=t=>`<div class="sx-ct"><b>${t}</b></div>`;
@@ -5239,13 +5260,13 @@ function render(){
   +card(`<div class="rx-h"><div class="rx-t"><b>Быстрая реакция</b><small>Ставится двойным касанием по сообщению</small></div><div class="rx-pv" id="rxpv">${S.qr||'❤️'}</div></div><div class="qr rx" role="radiogroup" aria-label="Быстрая реакция">${['❤️','👍','🔥','😂','😮','😢'].map(x=>`<button data-k="qr" data-q="${x}" role="radio" aria-checked="${x===S.qr}" aria-pressed="${x===S.qr}" class="${x===S.qr?'on':''}">${x}</button>`).join('')}</div>`,'pad rx-c')
   +card(li('ck','Прочитать все','Сбросить счётчики непрочитанных','data-x="read"','')),'data-tab="0"')
 +sec('Оформление',card(head('Размер текста: <span id="sxfv">'+S.fs+' px</span>')+`<div class="sx-rg"><span style="font-size:14px">А</span><input type="range" id="fs" min="14" max="22" step="1" value="${S.fs}" style="--p:${fsP(S.fs)}" aria-label="Размер текста"><span style="font-size:22px">А</span></div><div class="sx-pv" style="background:var(--m-s1);margin-top:16px;padding:14px"><div class="sx-bb in">Привет! Как дела?</div><div class="sx-bb out">Всё отлично, спасибо</div></div>`,'pad')
-  +card(tgi('eye','Компактный список','Больше чатов на экране','cmp')+tgi('eye','Квадратные аватарки','Скруглённые квадраты вместо кругов','sq')+tgi('bolt','Анимации','Плавные переходы и эффекты','anim'))
+  +card(tgi('eye','Компактный список','Больше чатов на экране','cmp')+tgi('bolt','Анимации','Плавные переходы и эффекты','anim'))
 ,'data-tab="0" data-solo')
 +sec('Уведомления',card(tgi('bolt','Всплывающие уведомления','О новых сообщениях в приложении','ntf')+tgi('bolt','Звук','Сигнал при новом сообщении','snd')+(vib?tgi('bolt','Вибрация','Короткий отклик','vib'):'')
    +li('eye','Показывать текст','Если выключить, будет «Новое сообщение»','data-sx="npv"',sw(X.npv)))
   +card(li('bellx','Проверить уведомление','Показать пример','data-x="test"',''))+'<div class="sx-c" id="permc"></div>','data-tab="3" data-solo')
 +sec('Приватность',card(tgi('eye','Показывать мой статус','«В сети» и время последнего визита','st')+tgi('ck','Отчёты о прочтении','Собеседник видит, что вы прочитали','rr')),'data-tab="2" data-solo')
-+'<div class="s3x-sec s3x-pr" data-tab="2"><div class="tp-card"></div></div>'
++'<div class="s3x-sec s3x-pr" data-tab="5"><div class="tp-card"></div></div>'
 +sec('Устройства',card(li('user','Это устройство',/iPhone|iPad/.test(navigator.userAgent)?'iPhone / iPad':/Android/.test(navigator.userAgent)?'Android':'Компьютер','disabled','')),'data-tab="1" data-solo')
 +sec('Данные',card(li('doc','Экспорт чатов','Скачать переписку файлом','data-x="exp"','')+li('reset','Сбросить настройки','Вернуть значения по умолчанию','data-a="rst"','')+li('trash','Удалить все чаты','Без возможности восстановить','data-a="clr"','','er')),'data-tab="4" data-solo')
 ;
@@ -5453,8 +5474,7 @@ html body #app#app#app#app#app#app #chat #back,html body #app#app#app#app#app#ap
  const fx=()=>document.querySelectorAll('#rows .tm').forEach(t=>t.childNodes.forEach(n=>{if(n.nodeType!==3)return;const m=n.data.trim().match(/^(\d{1,2})\s+([а-яё]{3})/i);if(!m)return;const k=m[2].toLowerCase();if(!(k in M))return;const now=new Date(),d=new Date(now.getFullYear(),M[k],+m[1]);if(d>now)d.setFullYear(d.getFullYear()-1);n.data=W[d.getDay()]+', '+String(d.getDate()).padStart(2,'0')+'.'+String(M[k]+1).padStart(2,'0')}));
  const rw=$('#rows');if(rw){new MutationObserver(fx).observe(rw,{childList:true,subtree:true});fx()}
  /* баннер профиля из фото */
- const _sp=showProfile;showProfile=function(){const r=_sp.apply(this,arguments);try{const h=$('#prof .pv-head'),im=h&&h.querySelector('img.avi');if(h&&im&&!h.querySelector('.pv-ban'))h.insertAdjacentHTML('afterbegin','<img class="pv-ban" alt="" src="'+im.src+'">')}catch(e){}return r};
-})();
+ })();
 </script>
 
 <style id="to-ios-optimizations">
@@ -5605,6 +5625,10 @@ html body #app#app#app#app#app#app #p3.mn-sub>:not(.s3x),html body #app#app#app#
 html body #app#app#app#app#app#app #p3.mn-sub .mn{display:none}
 html body #app#app#app#app#app#app #p3.mn-sub .mn-top{display:flex}
 html body #app#app#app#app#app#app .s3x-q{margin-top:8px}
+html body #app#app#app#app#app#app#app#app#app#app .pane{background:transparent!important}
+#app #list,#app #prof{isolation:isolate}
+#app #snw{font-size:20px;color:#fff}
+#app #list:not(:has(#p2.on)) #snw{display:none}
 #app.nosnow canvas.ny{display:none!important}
 html body #app#app#app#app#app#app button:focus-visible{outline:2px solid #fff;outline-offset:-3px}
 </style>
@@ -5642,12 +5666,13 @@ function panel(){const box=P.querySelector('.pf-pan');if(!box)return;const ms=wh
  else h=ms.flatMap(m=>(String(m.t||'').match(/https?:\/\/[^\s<>"']+/g)||[]).map(u=>`<a class="pf-row" href="${esc(u)}" target="_blank" rel="noopener noreferrer">${esc(u)}</a>`)).join('');
  box.innerHTML=h||'<div class="pf-none"><b>T_T</b><span>Пока пусто</span></div>';try{hydrate()}catch(e){}}
 function paint(c){const o=c||me,h=P.querySelector('.pv-head'),a=P.querySelector('.pacts');if(!h||!a)return;who=c;
+ const bk='to-ban-'+(c?c.peer:uid);if(!o.ban)try{o.ban=localStorage.getItem(bk)||''}catch(e){}
  if(o.ban){h.querySelectorAll('.pv-ban').forEach(x=>x.remove());h.insertAdjacentHTML('afterbegin','<img class="pv-ban" alt="">');h.querySelector('.pv-ban').src=o.ban}
  a.innerHTML=!c?btn('edit','Изменить профиль')+btn('img','Сменить обложку')+btn('save','Избранное')+btn('big','Открыть обложку'):c.saved?btn('find','Поиск')+btn('msg','Открыть'):btn('msg','Написать')+btn('find','Поиск в чате')+btn('del','Удалить чат')+btn('big','Открыть обложку');
  P.querySelectorAll('.pv-h,.gal,.pv-empty,.pf-seg,.pf-pan,.pcard [data-p="cp"],.pcard [data-p="e"]').forEach(x=>x.remove());
  const pc=P.querySelector('.pcard');if(pc&&!pc.children.length)pc.remove();
  P.insertAdjacentHTML('beforeend',`<div class="pf-seg" style="--s:${seg}">${['Фото/видео','Голосовые','Ссылки'].map((t,k)=>`<button data-seg="${k}" aria-pressed="${k===seg}">${t}</button>`).join('')}</div><div class="pf-pan"></div>`);panel();
- const id=c?c.peer:uid;if(id&&!seen.has(id)){seen.add(id);SB.from('profiles').select('banner').eq('id',id).single().then(r=>{const b=r.data&&r.data.banner;if(b){o.ban=b;if(profOn&&profC===c)showProfile(c,1)}})}}
+ const id=c?c.peer:uid;if(id&&!seen.has(id)){seen.add(id);SB.from('profiles').select('banner').eq('id',id).single().then(r=>{const b=r.data&&r.data.banner;if(b&&b!==o.ban){o.ban=b;try{localStorage.setItem('to-ban-'+id,b)}catch(e){}if(profOn&&profC===c)showProfile(c,1)}})}}
 const prev=showProfile;showProfile=function(c,r){if(!r)seg=0;prev.apply(this,arguments);paint(c)};
 function jump(c,id){hideProfile();if(cur!==c)open(c.id);setTimeout(()=>document.querySelector(`#msgs .m[data-id="${id}"]`)?.scrollIntoView({block:'center'}),350)}
 function bgArt(k){const v=document.createElement('canvas');v.width=900;v.height=380;const x=v.getContext('2d');let s=7;const r=()=>(s=s*16807%2147483647)/2147483647;
@@ -5666,7 +5691,7 @@ function banner(){let sel=me.ban||'';const d=document.createElement('div');d.cla
  own.onclick=()=>{const f=document.createElement('input');f.type='file';f.accept='image/*';f.onchange=()=>{const file=f.files[0];if(!file)return;const u=URL.createObjectURL(file),im=new Image();
   im.onerror=()=>toast('Не удалось открыть это фото');im.onload=()=>{const k=Math.min(1,900/im.width),cv=document.createElement('canvas');cv.width=im.width*k;cv.height=im.height*k;cv.getContext('2d').drawImage(im,0,0,cv.width,cv.height);URL.revokeObjectURL(u);const c=add(cv.toDataURL('image/jpeg',.8));pick(c);c.scrollIntoView({block:'nearest'})};im.src=u};f.click()};
  const shut=()=>{d.classList.add('out');setTimeout(()=>d.remove(),280)};d.onclick=e=>{if(e.target===d)shut()};
- d.querySelector('.bgs-ok').onclick=async()=>{shut();if(!sel||sel===me.ban)return;me.ban=sel;try{saveAll()}catch(e){}showProfile(null,1);const x=await SB.from('profiles').update({banner:sel}).eq('id',uid);toast(x.error?'Обложку не увидят другие: добавьте колонку banner':'Обложка сохранена')};
+ d.querySelector('.bgs-ok').onclick=async()=>{shut();if(!sel||sel===me.ban)return;me.ban=sel;try{localStorage.setItem('to-ban-'+uid,sel)}catch(e){}try{saveAll()}catch(e){}showProfile(null,1);const x=await SB.from('profiles').update({banner:sel}).eq('id',uid);toast(x.error?'Обложку не увидят другие: добавьте колонку banner':'Обложка сохранена')};
  document.body.append(d)}
 window.openBg=banner;
 P.addEventListener('click',e=>{const s=e.target.closest('[data-seg]');if(s){seg=+s.dataset.seg;P.querySelectorAll('[data-seg]').forEach(x=>x.setAttribute('aria-pressed',x===s));return panel()}
@@ -5811,8 +5836,8 @@ P.addEventListener('click',async e=>{const c=cur_;if(!c)return;
 html body #app#app#app#app#app#app#app#app #list>.nav{padding:calc(10px + env(safe-area-inset-top,0px)) 16px 12px!important;gap:8px!important}
 html body #app#app#app#app#app#app#app#app #list>.nav::after{left:16px;right:16px;background:#ffffff14}
 html body #app#app#app#app#app#app#app#app #ttl{font-size:28px!important;font-weight:700!important}
-html body #app#app#app#app#app#app#app#app :is(#hl,#hs,#nw){width:38px!important;height:38px!important}
-html body #app#app#app#app#app#app#app#app :is(#hl,#hs,#nw) svg{width:19px!important;height:19px!important}
+html body #app#app#app#app#app#app#app#app :is(#hl,#hs,#nw,#snw){width:38px!important;height:38px!important}
+html body #app#app#app#app#app#app#app#app :is(#hl,#hs,#nw,#snw) svg{width:19px!important;height:19px!important}
 html body #app#app#app#app#app#app#app#app :is(#p0,#p2){padding-top:calc(62px + env(safe-area-inset-top,0px))!important}
 html body #app#app#app#app#app#app#app#app #rows{padding:4px 16px 110px}
 html body #app#app#app#app#app#app#app#app #rows .row{padding:8px 0!important;gap:12px!important;min-height:64px!important;height:auto!important}
@@ -6093,5 +6118,116 @@ html body #app#app#app#app#app#app#app#app #spb .pe-save:disabled{background:#2c
 html body #app#app#app#app#app#app#app#app #chips{overflow-x:auto;scrollbar-width:none}
 html body #app#app#app#app#app#app#app#app #chips button{flex:1 0 auto;min-width:0;padding:0 8px;font-size:13px!important;white-space:nowrap}
 </style>
+<style id="no-compose">html body #app#app#app#app#app#app#app#app#app #list[data-tab="1"] #nw{display:none!important}</style>
+<style id="search-smooth">
+html body #app#app#app#app#app#app#app#app#app #p2 :is(.search,.chips){display:flex!important;box-sizing:border-box;overflow:hidden;min-height:0;height:0;margin:0 20px;padding-top:0;padding-bottom:0;opacity:0;filter:blur(14px);translate:0 -16px;scale:.96;visibility:hidden;
+ transition:height .4s cubic-bezier(.2,.8,.2,1),margin .4s cubic-bezier(.2,.8,.2,1),padding .4s cubic-bezier(.2,.8,.2,1),opacity .25s ease,filter .35s ease,translate .4s cubic-bezier(.2,.8,.2,1),scale .4s cubic-bezier(.2,.8,.2,1),visibility 0s .4s}
+html body #app#app#app#app#app#app#app#app#app #p2.sq :is(.search,.chips){opacity:1;filter:blur(0);translate:0 0;scale:1;visibility:visible;
+ transition:height .45s cubic-bezier(.2,.8,.2,1),margin .45s cubic-bezier(.2,.8,.2,1),padding .45s cubic-bezier(.2,.8,.2,1),opacity .4s ease .05s,filter .5s ease .05s,translate .55s cubic-bezier(.2,1.2,.3,1),scale .55s cubic-bezier(.2,1.2,.3,1),visibility 0s}
+html body #app#app#app#app#app#app#app#app#app #p2.sq .search{height:48px;margin:12px 20px 8px}
+html body #app#app#app#app#app#app#app#app#app #p2.sq .chips{height:48px;margin:0 20px 8px;padding-top:5px;padding-bottom:5px;transition-delay:.06s,.06s,.06s,.1s,.1s,.06s,.06s,0s}
+@media (prefers-reduced-motion:reduce){html body #app#app#app#app#app#app#app#app#app #p2 :is(.search,.chips){transition:none!important;filter:none;translate:none;scale:1}}
+</style>
+<style id="premium-tab">
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card{display:flex!important;flex-direction:column;gap:14px;padding:0!important;background:none!important;border-radius:0}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-hero{order:0;display:flex;flex-direction:column;align-items:center;text-align:center;gap:8px;padding:28px 20px 22px;border-radius:32px;background:radial-gradient(120% 90% at 50% 0%,#f6e9e1,#e2ccc0 55%,#c9ab9a);color:#2b211c}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-hero i{width:72px;height:72px;border-radius:26px;background:#2b211c;display:grid;place-items:center}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-hero svg{width:40px;height:40px;fill:none;stroke:#e2ccc0;stroke-width:1.8;stroke-linejoin:round}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-hero h3{margin:6px 0 0;font-size:28px;font-weight:800}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-hero p{margin:0;font-size:14px;font-weight:600}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-hero small{font-size:12px;font-weight:700}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-badge{margin-top:6px;padding:8px 16px;border-radius:20px;background:#2b211c;color:#f6e9e1;font-size:13px;font-weight:700}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-bar{display:flex;gap:6px;width:100%;margin-top:10px}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-bar b{flex:1;height:8px;border-radius:4px;background:#2b211c2e}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-bar b.on{background:#2b211c}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-s{display:grid;grid-template-columns:1fr 1fr;gap:10px;padding:18px 16px;border-radius:28px;background:rgba(127,127,127,.14)}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-s>*{grid-column:1/-1;min-width:0}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-dm{order:1}html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-bl{order:2}html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-ad{order:3}html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-pin{order:4}html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-phr{order:5}html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-chats{order:6}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card h4{margin:0;font-size:16px;font-weight:800}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-s p{margin:0;font-size:13px;line-height:1.4;font-weight:500;color:#a5a5a5}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card button{height:52px;margin:0;padding:0 16px;border:0;border-radius:26px;background:#e2ccc0;color:#2b211c;font:700 15px/1.2 inherit;font-family:inherit;transition:border-radius .3s,scale .2s,background .2s}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card button:active{scale:.97;border-radius:16px}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card button:disabled{opacity:1;background:#3a3a3a;color:#8d8d8d}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card button.px-alt{background:#ffffff1a;color:#fff}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card button.px-mini{flex:none;height:36px;padding:0 14px;font-size:13px}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-main{order:7;height:58px}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-row{display:flex;align-items:center;gap:14px;width:100%;min-height:52px;text-align:left}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-row>span{flex:1;min-width:0;display:grid;gap:2px}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-row strong{font-size:15px;font-weight:700;overflow-wrap:anywhere}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-row small{font-size:12px;font-weight:500;color:#a5a5a5;line-height:1.35}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-row>i{flex:none;width:28px;height:28px;border-radius:50%;border:2px solid #777;display:grid;place-items:center;font:800 15px/1 system-ui;font-style:normal}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-row.ok>i{background:#e2ccc0;border-color:#e2ccc0;color:#2b211c}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card button.px-tg{height:auto;padding:0;border-radius:0;background:none;color:inherit}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-tg em{flex:none;position:relative;width:52px;height:32px;border-radius:16px;background:#555}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-tg em::after{content:"";position:absolute;top:4px;left:4px;width:24px;height:24px;border-radius:50%;background:#ddd;transition:translate .25s}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-tg.on em{background:#e2ccc0}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-tg.on em::after{translate:20px 0;background:#2b211c}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-grid div{display:grid;gap:10px;align-content:start;padding:14px;border-radius:20px;background:#ffffff0d;font-size:13px;font-weight:700;line-height:1.3}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-grid svg{width:26px;height:26px;fill:none;stroke:#e2ccc0;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-seg{display:grid;grid-template-columns:repeat(4,1fr);gap:4px}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-seg button{height:44px;padding:0 4px;font-size:13px;border-radius:10px;background:#ffffff14;color:#fff}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-seg button[aria-checked=true]{background:#e2ccc0;color:#2b211c;border-radius:22px}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card :is(select,textarea,input){width:100%;box-sizing:border-box;min-height:52px;border:0;border-radius:18px;padding:12px 16px;background:#00000047;color:#fff;font:600 15px/1.4 inherit;font-family:inherit}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card textarea{resize:none}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card input{text-align:center;font-size:22px;letter-spacing:8px}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-chats>button{grid-column:auto;background:#ffffff1a;color:#fff}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .tp-out{font-size:13px;line-height:1.4;color:#a5a5a5}
+html body #app#app#app#app#app#app#app#app#app#app #p3 .tp-card .tp-out:empty{display:none}
+html body #app#app#app#app#app#app#app#app#app#app #p3 nav.mn .mn-r.mn-pr{background:linear-gradient(120deg,#f6e9e1,#d5b9a8)!important;color:#2b211c;margin-bottom:6px!important}
+html body #app#app#app#app#app#app#app#app#app#app #p3 nav.mn .mn-r.mn-pr>i{background:#2b211c}html body #app#app#app#app#app#app#app#app#app#app #p3 nav.mn .mn-r.mn-pr>i svg{stroke:#e2ccc0}html body #app#app#app#app#app#app#app#app#app#app #p3 nav.mn .mn-r.mn-pr small{color:#6a5446}html body #app#app#app#app#app#app#app#app#app#app #p3 nav.mn .mn-r.mn-pr em{border-color:#2b211c}
+</style>
+<style id="premium-blur">html body #app#app#app#app#app#app#app#app#app#app#app #p3 .tp-card .px-hero i img{width:58px;height:58px;display:block;filter:none!important}
+html body #app#app#app#app#app#app#app#app#app#app#app #p3 nav.mn .mn-r.mn-pr>i svg{width:30px!important;height:30px!important}
+@media (prefers-reduced-motion:no-preference){
+@keyframes bl-in{from{opacity:0;filter:blur(18px);translate:0 22px;scale:.94}60%{opacity:1}to{opacity:1;filter:blur(0);translate:0 0;scale:1}}
+@keyframes bl-side{from{opacity:0;filter:blur(14px);translate:36px 0}to{opacity:1;filter:blur(0);translate:0 0}}
+@keyframes bl-back{from{opacity:0;filter:blur(14px);translate:-28px 0}to{opacity:1;filter:blur(0);translate:0 0}}
+@keyframes bl-icon{from{opacity:0;filter:blur(20px);scale:.3;rotate:-120deg}to{opacity:1;filter:blur(0);scale:1;rotate:0deg}}
+@keyframes bl-glow{0%,100%{box-shadow:0 0 14px 0 #2b211c40}50%{box-shadow:0 0 34px 8px #2b211c59}}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur :is(.mn-top,.s3x-sec>*){animation:bl-side .55s cubic-bezier(.22,1,.36,1) both!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mo-blur:not(.mn-sub) nav.mn{animation:bl-back .5s cubic-bezier(.22,1,.36,1) both!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub .s3x-sec.s3x-pr>.tp-card{animation:none!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub .s3x-pr .tp-card>*{animation:none!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>*{animation:bl-in .7s cubic-bezier(.22,1,.36,1) both!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>:nth-child(1){animation-delay:0s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>:nth-child(2){animation-delay:0.07s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>:nth-child(3){animation-delay:0.14s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>:nth-child(4){animation-delay:0.21s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>:nth-child(5){animation-delay:0.28s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>:nth-child(6){animation-delay:0.35s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>:nth-child(7){animation-delay:0.42s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>.px-dm{animation-delay:0.07s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>.px-bl{animation-delay:0.14s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>.px-ad{animation-delay:0.21s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>.px-pin{animation-delay:0.28s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>.px-phr{animation-delay:0.35s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mn-sub.mo-blur .s3x-pr .tp-card>.px-chats{animation-delay:0.42s!important}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3 .tp-card .px-hero i{animation:bl-glow 3s ease-in-out infinite}
+html body #app#app#app#app#app#app#app#app#app#app#app:not(.noanim) #p3.mo-blur .tp-card .px-hero i img{animation:bl-icon .9s cubic-bezier(.3,1.35,.5,1) .12s both}
+}
+</style>
+
+<style id="ios-switch">
+/* переключатели как в iOS 26+: дорожка 64×28, белая капсула 39×24 */
+html body #app#app#app#app#app#app#app#app#app#app#app#app .sx-sw,html body #app#app#app#app#app#app#app#app#app#app#app#app #p3 .px-tg em{position:relative;flex:none;width:64px!important;height:28px!important;border-radius:14px!important;background:rgba(120,120,128,.32)!important;overflow:visible;transition:background-color .3s ease!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app .sx-sw.on,html body #app#app#app#app#app#app#app#app#app#app#app#app #p3 .px-tg.on em{background:#34c759!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app .sx-sw i{display:block!important;position:absolute!important;left:2px!important;top:2px!important;width:39px!important;height:24px!important;background:transparent!important;box-shadow:none!important;translate:0 0!important;transition:translate .42s cubic-bezier(.32,1.28,.4,1)!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app .sx-sw.on i{left:2px!important;background:transparent!important;translate:21px 0!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app .sx-sw i::after,html body #app#app#app#app#app#app#app#app#app#app#app#app #p3 .px-tg em::after{content:""!important;display:block!important;position:absolute;left:0;top:0;width:39px;height:24px;border-radius:12px;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.22);translate:0 0;transition:translate .42s cubic-bezier(.32,1.28,.4,1),scale .25s ease,background-color .2s ease,box-shadow .2s ease!important}
+html body #app#app#app#app#app#app#app#app#app#app#app#app #p3 .px-tg em::after{left:2px;top:2px}
+html body #app#app#app#app#app#app#app#app#app#app#app#app #p3 .px-tg.on em::after{translate:21px 0}
+/* палец удерживает: капсула увеличивается и становится стеклянной */
+html body #app#app#app#app#app#app#app#app#app#app#app#app button:active .sx-sw i::after,html body #app#app#app#app#app#app#app#app#app#app#app#app #p3 button.px-tg:active em::after{scale:1.22 1.3;background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 3px 10px rgba(0,0,0,.2)}
+/* то же при коротком нажатии, пока капсула едет */
+html body #app#app#app#app#app#app#app#app#app#app#app#app .sx-sw.ios-go i::after,html body #app#app#app#app#app#app#app#app#app#app#app#app #p3 .px-tg.ios-go em::after{animation:ios-lift .45s ease-out!important}
+@keyframes ios-lift{35%{scale:1.22 1.3;background:rgba(255,255,255,.4);box-shadow:inset 0 0 0 1px rgba(255,255,255,.85),0 3px 10px rgba(0,0,0,.2)}}
+</style>
+<script id="ios-switch-js">
+new MutationObserver(list=>list.forEach(({target:t,oldValue:o})=>{
+  if(!t.matches('.sx-sw,.px-tg')||/(^| )on( |$)/.test(o||'')===t.classList.contains('on'))return;
+  t.classList.add('ios-go');clearTimeout(t._ios);t._ios=setTimeout(()=>t.classList.remove('ios-go'),460);
+})).observe(document.getElementById('app'),{subtree:true,attributes:true,attributeFilter:['class'],attributeOldValue:true});
+</script>
 </body>
 </html>
