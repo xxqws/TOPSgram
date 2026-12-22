@@ -4472,7 +4472,7 @@ async function keep(m){const d=STK[m.stk];if(!d)return toast('Не удалос�
  const l=lib();if(l.some(x=>x.d===d))return;
  if(l.length>=MAXS)return toast('Не удалось: максимум '+MAXS+' стикеров');
  const it={id:crypto.randomUUID(),d,t:Date.now()};
- if(!(await store(it)))return;
+ await store(it,true); /* без таблицы остаётся на устройстве, досинхронизируется позже */
  const f=lib();f.unshift(it);if(save(f)&&on)render()}
 
 /* ---------- редактор ---------- */
@@ -6600,7 +6600,7 @@ html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app#app #dk2 butt
 html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app#app #dk2 button:active{scale:.9}
 html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app#app #dk2 .t{width:86px;flex-direction:column;gap:2px;z-index:1}html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app#app #dk2 .t.on{color:#3d9bff}html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app#app #dk2.c .t{width:46px}
 #dk2 .t svg{width:25px;height:25px;fill:currentColor}#dk2 .t span{max-height:14px;transition:max-height .35s,opacity .2s}#dk2.c .t span{max-height:0;opacity:0}
-#dk2 .ln{position:absolute;left:5px;top:5px;width:86px;height:54px;border-radius:99px;background:#ffffff1f;translate:calc(var(--n)*90px);transition:translate .5s var(--k),width .5s var(--k),opacity .2s}#dk2.c .ln{opacity:0;width:46px;translate:calc(var(--n)*50px)}
+#dk2 .ln{position:absolute;left:5px;top:5px;width:86px;height:54px;border-radius:99px;background:#ffffff38;filter:blur(4px);-webkit-filter:blur(4px);translate:calc(var(--n)*90px);transition:translate .5s var(--k),width .5s var(--k),opacity .2s}#dk2.c .ln{opacity:0;width:46px;translate:calc(var(--n)*50px)}
 #dk2 .sep{width:1px;height:28px;background:#ffffff1f}
 html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app#app #dk2 .me{width:54px;justify-content:flex-start;gap:9px;padding:0 4px;color:#fff;text-align:left}html body #app#app#app#app#app#app#app#app#app#app#app#app#app#app#app #dk2.c .me{width:min(150px,36vw)}
 #dk2 .ph{position:relative;flex:none}#dk2 .ph .av{width:46px!important;height:46px!important;font-size:19px!important}
@@ -6618,18 +6618,18 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches,K='cubic-bezier
 const anim=(n,k,o)=>calm?null:n.animate(k,o),gone={opacity:0,filter:'blur(9px)'};
 /* док (iPhone) */
 const bar=q('#dockbar');if(bar){
-const ST=['В сети','Не активен','Не беспокоить','Невидимка'];let s=+localStorage.getItem('to-status')||0,key='';
+const ST=['В сети','Не активен','Не беспокоить','Невидимка'];let s=+localStorage.getItem('to-status')||0,key='',got=null;
 const ic=['<path d="M5 3.5h14a3 3 0 013 3v8a3 3 0 01-3 3h-7l-5 4v-4H5a3 3 0 01-3-3v-8a3 3 0 013-3z"/>','<path fill-rule="evenodd" d="M10 2h4l.5 3 2 1 3-1 2 3.5-2.5 2v3l2.5 2-2 3.5-3-1-2 1-.5 3h-4l-.5-3-2-1-3 1-2-3.5 2.5-2v-3l-2.5-2 2-3.5 3 1 2-1zM12 8.5a3.5 3.5 0 100 7 3.5 3.5 0 000-7z"/>'];
 const d=el('div','dk2','<i class="ln"></i>'+['Чаты','Настройки'].map((t,i)=>`<button class="t" data-n="${i+1}" aria-label="${t}"><svg viewBox="0 0 24 24">${ic[i]}</svg><span>${t}</span></button>`).join('')+'<i class="sep"></i><button class="me" aria-label="Профиль"><span class="ph"></span><span class="nf"></span></button><button class="st" aria-label="Статус"><i></i></button>');
 bar.append(d);const M=d.querySelector('.me'),S_=d.querySelector('.st');let was=0;
 const paint=()=>{const n=tab===2?1:0;d.querySelectorAll('.t').forEach(b=>b.classList.toggle('on',+b.dataset.n===tab));d.style.setProperty('--n',n);
  if(n!==was){was=n;anim(d.querySelector('.ln'),[{scale:'1 1'},{scale:'1.28 .9',offset:.4},{scale:'1 1'}],{duration:450})}
- if(typeof me==='undefined'||!me)return;const k=[me.n,me.a,s].join();if(k===key)return;key=k;M.querySelector('.ph').innerHTML=avh(me,46,19);M.querySelector('.nf').innerHTML=`${esc(me.n)}<small>${ST[s]}</small>`;S_.firstChild.className='s'+s;anim(S_.firstChild,[{...gone,scale:.4},{opacity:1,filter:'blur(0)',scale:1}],{duration:320,easing:K})};
+ if(typeof me==='undefined'||!me)return;if(typeof uid!=='undefined'&&uid&&got!==uid){got=uid;SB.from('profiles').select('status').eq('id',uid).single().then(r=>{const v=r.data&&r.data.status;if(r.error||v==null||!ST[v])return;s=v;localStorage.setItem('to-status',v);S.st=v===3?0:1;S.ntf=S.snd=S.vib=v===2?0:1;saveAll();document.dispatchEvent(new Event('visibilitychange'));paint()},()=>{})}const k=[me.n,me.a,s].join();if(k===key)return;key=k;M.querySelector('.ph').innerHTML=avh(me,46,19);M.querySelector('.nf').innerHTML=`${esc(me.n)}<small>${ST[s]}</small>`;S_.firstChild.className='s'+s;anim(S_.firstChild,[{...gone,scale:.4},{opacity:1,filter:'blur(0)',scale:1}],{duration:320,easing:K})};
 const fold=c=>{if(d.classList.contains('c')===c)return;d.classList.toggle('c',c);d.classList.remove('go');void d.offsetWidth;if(!calm)d.classList.add('go')};
 const shut=()=>{const m=q('#ism');if(!m)return;m.id='';m.style.pointerEvents='none';const a=anim(m,[{},{...gone,scale:.25,translate:'0 30px'}],{duration:230,easing:'ease-in',fill:'forwards'});a?a.onfinish=()=>m.remove():m.remove()};
 const menu=()=>{const m=el('div','ism',ST.map((t,i)=>`<button data-i="${i}"><b>${i===s?'✓':''}</b>${t}<i class="s${i}"></i></button>`).join(''));q('#app').append(m);
  m.onpointermove=e=>{const h=document.elementFromPoint(e.clientX,e.clientY)?.closest('#ism button');m.querySelectorAll('button').forEach(b=>b.classList.toggle('hv',b===h))};
- m.onclick=e=>{const b=e.target.closest('button');if(!b)return;s=+b.dataset.i;localStorage.setItem('to-status',s);S.st=s===3?0:1;S.ntf=S.snd=S.vib=s===2?0:1;saveAll();document.dispatchEvent(new Event('visibilitychange'));shut();paint()}};
+ m.onclick=e=>{const b=e.target.closest('button');if(!b)return;s=+b.dataset.i;localStorage.setItem('to-status',s);if(uid)SB.from('profiles').update({status:s}).eq('id',uid).then(r=>{if(r.error)toast('Статус только на этом устройстве: выполните status.sql')},()=>{});S.st=s===3?0:1;S.ntf=S.snd=S.vib=s===2?0:1;saveAll();document.dispatchEvent(new Event('visibilitychange'));shut();paint()}};
 d.onclick=e=>{const b=e.target.closest('button');if(!b)return;
  if(b.dataset.n){shut();setTab(+b.dataset.n);fold(false)}else if(b===S_){q('#ism')?shut():menu()}else if(!d.classList.contains('c'))fold(true);else{shut();showProfile(null)}paint()};
 document.addEventListener('pointerdown',e=>{if(!e.target.closest('#ism,#dk2'))shut()});setInterval(paint,400)}
@@ -6704,5 +6704,9 @@ const P=q('#pop');if(P){new MutationObserver(()=>{const r=P.querySelector('.rxs'
  P.addEventListener('click',e=>{const b=e.target.closest('[data-e]');if(b&&!b.classList.contains('on'))spark(b.dataset.e,b.getBoundingClientRect())},true)}
 })();
 </script>
+<style id="fix-av-ios">
+#app#app .av:has(>.avi),#app#app .pe-av:has(>.avi),#app#app #ca:has(>.avi){position:relative;aspect-ratio:1/1;flex-shrink:0;align-self:center}
+html body .avi.avi.avi{position:absolute!important;inset:0!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover!important;border-radius:inherit!important}
+</style>
 </body>
 </html>
