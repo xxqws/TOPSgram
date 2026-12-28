@@ -973,6 +973,40 @@ button{font:inherit;color:inherit;background:none;border:0;padding:0;cursor:poin
 #app::after{opacity:.04}
 </style>
 <meta name="theme-color" content="#1a1a1a"><link rel="stylesheet" media="print" onload="this.media='all'" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@700;800;900&display=swap&subset=cyrillic"><style>@layer toMaterial,toLayout;</style>
+<style id="to-ios27-hig-compat">
+/*
+ * iOS 27 compatibility pass based on Apple Human Interface Guidelines:
+ * - preserve pinch zoom and user text scaling;
+ * - size the app to Safari's dynamic viewport;
+ * - respect display safe areas in standalone mode;
+ * - keep reduced-motion preferences intact.
+ */
+html,body {
+  -webkit-text-size-adjust:100%;
+  text-size-adjust:100%;
+  touch-action:pan-x pan-y pinch-zoom;
+}
+@supports (height:100dvh) {
+  html.ios, html.ios body { min-height:100dvh; }
+  html.ios body { height:100dvh; }
+  html.ios #app { height:100dvh; }
+}
+@supports (height:100svh) {
+  html.ios body { min-height:100svh; }
+}
+@media (display-mode:standalone) {
+  html.ios body {
+    padding-top:env(safe-area-inset-top, 0px);
+    padding-bottom:env(safe-area-inset-bottom, 0px);
+  }
+  html.ios #app { min-height:0; }
+}
+@media (prefers-reduced-motion:reduce) {
+  html.ios *, html.ios *::before, html.ios *::after {
+    scroll-behavior:auto !important;
+  }
+}
+</style>
 </head>
 <body>
 <div id="splash" role="status" aria-label="Загрузка" style="position:fixed;inset:0;z-index:99999;background:#0e0f13">
