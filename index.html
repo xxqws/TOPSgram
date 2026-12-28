@@ -1007,6 +1007,85 @@ html,body {
   }
 }
 </style>
+<style id="to-liquid-glass-motion">
+/* Liquid Glass-inspired floating navigation and controls.
+   Keeps message bubbles/content on standard materials. */
+html.ios #app .tabs,
+html.ios #app .nav.blur,
+html.ios #app .tb.blur,
+html.ios #app .sbtn {
+  background:linear-gradient(145deg,rgba(255,255,255,.27),rgba(255,255,255,.075) 48%,rgba(255,255,255,.13)) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(190%) contrast(1.08);
+  backdrop-filter: blur(30px) saturate(190%) contrast(1.08);
+  border:1px solid rgba(255,255,255,.24) !important;
+  box-shadow:0 8px 28px rgba(0,0,0,.16),inset 0 1px 0 rgba(255,255,255,.32),inset 0 -1px 0 rgba(255,255,255,.08);
+}
+html.ios #app .tabs {
+  left:50% !important; transform:translateX(-50%);
+  bottom:calc(10px + env(safe-area-inset-bottom)) !important;
+  width:min(250px,calc(100% - 48px));
+  min-height:62px; height:62px;
+  border-radius:32px !important;
+  padding:5px !important;
+  display:flex; align-items:center; gap:4px;
+  overflow:hidden;
+  z-index:30;
+  transition:width .42s cubic-bezier(.2,.8,.2,1),transform .42s cubic-bezier(.2,.8,.2,1),box-shadow .3s ease;
+}
+html.ios #app .tabs .tab {
+  position:relative; z-index:1; flex:1; min-width:0; height:50px;
+  border-radius:26px; display:flex; flex-direction:column;
+  justify-content:center; align-items:center; gap:2px;
+  transition:transform .32s cubic-bezier(.2,.8,.2,1),color .25s ease;
+}
+html.ios #app .tabs .tab:active { transform:scale(.91); }
+html.ios #app .tabs .sl {
+  position:absolute; z-index:0; top:5px; bottom:5px;
+  border-radius:26px;
+  background:linear-gradient(145deg,rgba(255,255,255,.38),rgba(255,255,255,.13));
+  border:1px solid rgba(255,255,255,.22);
+  box-shadow:0 2px 10px rgba(0,0,0,.12),inset 0 1px rgba(255,255,255,.35);
+  transition:left .42s cubic-bezier(.2,.8,.2,1),width .42s cubic-bezier(.2,.8,.2,1),transform .42s cubic-bezier(.2,.8,.2,1);
+  pointer-events:none;
+}
+html.ios #app .nav.blur {
+  border-radius:0 0 24px 24px;
+  border-top:0 !important;
+  border-left:0 !important; border-right:0 !important;
+}
+html.ios #app .nav.blur .nb,
+html.ios #app .nav.blur button,
+html.ios #app .sbtn {
+  transition:transform .28s cubic-bezier(.2,.8,.2,1),background .25s ease,box-shadow .25s ease;
+}
+html.ios #app .nav.blur button:active,
+html.ios #app .sbtn:active { transform:scale(.88); }
+html.ios #app .tb.blur {
+  border-radius:24px;
+  margin:0 12px calc(10px + env(safe-area-inset-bottom));
+  padding:8px;
+}
+html.ios #app .tabs::after,
+html.ios #app .nav.blur::after {
+  content:"";position:absolute;inset:1px;border-radius:inherit;pointer-events:none;
+  background:linear-gradient(115deg,rgba(255,255,255,.22),transparent 38%,rgba(255,255,255,.06) 72%,transparent);
+  opacity:.8;
+}
+html.ios #app .tabs { isolation:isolate; }
+@keyframes toGlassPop {
+  0%{opacity:0;transform:translateY(12px) scale(.94);filter:blur(5px)}
+  65%{opacity:1;transform:translateY(-2px) scale(1.015);filter:blur(0)}
+  100%{opacity:1;transform:translateY(0) scale(1)}
+}
+html.ios #app .tabs { animation:toGlassPop .58s cubic-bezier(.2,.8,.2,1) both; }
+@media(prefers-reduced-motion:reduce) {
+  html.ios #app .tabs {animation:none;transition:none}
+  html.ios #app .tabs *,html.ios #app .nav.blur * {transition:none!important}
+}
+@media(hover:hover) and (pointer:fine) {
+  html.ios #app .tabs:hover {box-shadow:0 12px 34px rgba(0,0,0,.2),inset 0 1px 0 rgba(255,255,255,.36)}
+}
+</style>
 </head>
 <body>
 <div id="splash" role="status" aria-label="Загрузка" style="position:fixed;inset:0;z-index:99999;background:#0e0f13">
