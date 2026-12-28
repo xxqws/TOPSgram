@@ -1235,7 +1235,7 @@ function rowAct(s,c){if(s==='pin'){c.pin=!c.pin;saveAll();renderList()}else if(s
 const sub=()=>{$('#cs').classList.remove('ty');$('#cs').textContent=cur.saved?'сохранённые сообщения':(cur.mute?'без звука · ':'')+(window.stText?stText(cur):'')};
 function open(id){const next=byId(id);if(!next)return;
  if(cur&&cur!==next){window.toMaterial?.reset();setCtx(null)}
- const changed=!!next.u;cur=next;window.toMaterial?.apply();cur.u=0;$('#q').blur();markRead(cur);$('#chat').classList.remove('eo');$('#cn').textContent=cur.n;if(window.tpb&&!cur.saved)$('#cn').insertAdjacentHTML('beforeend',tpb(cur.peer)+(window.gst?gst(cur.peer):''));sub();const a=$('#ca');a.dataset.cxInk=cur.saved?'saved':cur.c|0;a.style.background=g(cur.c);a.innerHTML=cur.saved?`<svg class="i" style="width:20px;height:20px;fill:#fff;stroke:#fff"><use href="#mark"/></svg>`:esc(ini(cur.n))+avImg(cur.a);setCtx(null);$('#t').value='';tg();msgs();$('#app').classList.add('open');if(window.toWide.matches&&changed)renderList();window.toShowActive?.()}
+ const changed=!!next.u;cur=next;TOInbox.wake();window.toMaterial?.apply();cur.u=0;$('#q').blur();markRead(cur);$('#chat').classList.remove('eo');$('#cn').textContent=cur.n;if(window.tpb&&!cur.saved)$('#cn').insertAdjacentHTML('beforeend',tpb(cur.peer)+(window.gst?gst(cur.peer):''));sub();const a=$('#ca');a.dataset.cxInk=cur.saved?'saved':cur.c|0;a.style.background=g(cur.c);a.innerHTML=cur.saved?`<svg class="i" style="width:20px;height:20px;fill:#fff;stroke:#fff"><use href="#mark"/></svg>`:esc(ini(cur.n))+avImg(cur.a);setCtx(null);$('#t').value='';tg();msgs();$('#app').classList.add('open');if(window.toWide.matches&&changed)renderList();window.toShowActive?.()}
 function back(){$('#app').classList.remove('open');$('#chat').classList.remove('eo');window.toMaterial?.reset();cur=null;window.toShowActive?.();setCtx(null);renderList()}
 function bubble(m,fresh,tail){const d=document.createElement('div');d.className='m'+(m.k==='in'?' in':'')+(fresh?' fresh':'')+(tail?' tl':'')+(isEmo(m.t)&&!m.rp&&!m.fw?' emo':'');d.dataset.id=m.id;if(m.legacy)d.dataset.legacy='1';
  if(m.voice||window.toMaterial?.music(m))d.classList.add('m3-audio');
@@ -1736,6 +1736,98 @@ d.innerHTML='<b>Нет соединения</b><span>Проверьте инте
 document.body.appendChild(d)}
 </script>
 <script>
+// Reconcile the recipient's authorised inbox if a socket delivery is missed.
+// Use database timestamps only. No text, account ids or keys in broadcast hints.
+const TOInbox=(()=>{
+ let session=null,timer=0,lastRun=0,live=false;
+ function stop(){
+  clearTimeout(timer);session=null;live=false;lastRun=0;
+  window.toStopRx?.()
+ }
+ function active(s){return !!s&&s===session&&s.owner===uid&&s.epoch===authEpoch}
+ function schedule(ms=80){
+  const s=session;if(!active(s)||document.hidden)return;
+  if(s.busy){s.again=true;return}
+  const due=Math.max(Date.now()+ms,lastRun+850);
+  if(timer&&s.due<=due)return;
+  clearTimeout(timer);s.due=due;timer=setTimeout(()=>{timer=0;pull(s)},due-Date.now())
+ }
+ function start(){
+  stop();timer=0;
+  session={owner:uid,epoch:authEpoch,water:0,busy:false,again:false,errors:0};
+  schedule(150)
+ }
+ function state(channel,status){
+  if(channel!==CH||!active(session))return;
+  live=status==='SUBSCRIBED';schedule(100)
+ }
+ async function merge(s,meta){
+  const missing=meta.filter(r=>{
+   const m=byId(r.chat_id)?.m.find(x=>x.id===r.id);
+   return !m||m.sending||m.failed
+  });
+  if(!missing.length)return;
+  const result=await toWait(SB.from('messages').select('*').in('id',missing.map(r=>r.id)),10000);
+  if(result.error)throw result.error;
+  if(!active(s))return;
+  const rows=(result.data||[]).sort((a,b)=>ts(a.created_at)-ts(b.created_at));
+  if(rows.some(r=>!byId(r.chat_id))){
+   await loadChats();
+   if(!active(s))return;
+   renderList();if(cur&&byId(cur.id)){cur=byId(cur.id);msgs();sub()}
+  }
+  for(const r of rows){
+   if(!active(s))return;
+   const c=byId(r.chat_id);if(!c)throw Error('chat not synced');
+   const m=c.m.find(x=>x.id===r.id);
+   if(m&&!m.sending&&!m.failed)continue;
+   await TO3.event({new:r},p=>active(s)?onMsg(p.new):undefined);
+   if(active(s)&&!byId(r.chat_id)?.m.some(x=>x.id===r.id))throw Error('sync pending')
+  }
+ }
+ async function pull(s){
+  if(!active(s)||s.busy||document.hidden)return;
+  s.busy=true;s.again=false;lastRun=Date.now();
+  try{
+   let offset=0,water=s.water;
+   const limit=64;
+   do{
+    let q=SB.from('messages').select('id,chat_id,created_at');
+    if(s.water)q=q.gte('created_at',new Date(s.water-12000).toISOString());
+    const res=await toWait(q.order('created_at',{ascending:!!s.water}).order('id').range(offset,offset+limit-1),10000);
+    if(!active(s))return;
+    if(res.error)throw res.error;
+    const list=res.data||[];
+    await merge(s,list);
+    if(!active(s))return;
+    for(const r of list)water=Math.max(water,ts(r.created_at));
+    offset+=list.length;
+    if(list.length<limit||!s.water)break
+   }while(active(s));
+   s.water=water;
+   if(!live&&cur?.peer){
+    const c=cur;
+    const r=await toWait(SB.from('chat_members').select('last_read_at').eq('chat_id',c.id).eq('user_id',c.peer).maybeSingle(),6500);
+    if(active(s)&&!r.error&&r.data&&cur===c&&ts(r.data.last_read_at)>c.pr){
+     c.pr=ts(r.data.last_read_at);
+     for(const m of c.m)if(m.k!=='in'&&m.ts<=c.pr)m.rd=1;
+     msgs();renderList()
+    }
+   }
+   s.errors=0
+  }catch(e){
+   if(active(s)&&++s.errors===3)toast('Не удаётся получить сообщения. Повторяем подключение…')
+  }finally{
+   s.busy=false;
+   if(active(s))schedule(s.again?50:s.errors?Math.min(20000,s.errors*2500):live?(cur?5500:11000):(cur?2000:4500))
+  }
+ }
+ addEventListener('online',()=>schedule());
+ addEventListener('focus',()=>schedule());
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden)schedule()});
+ return {start,stop,state,wake:()=>schedule(),hint:id=>{try{window.toRoomHint?.(id)}catch{}}}
+})();
+
 const TO3=(()=>{
 'use strict';
 const C=crypto.subtle,E=new TextEncoder(),D=new TextDecoder(),ec={name:'ECDH',namedCurve:'P-256'};
@@ -1775,7 +1867,7 @@ const draftId=id=>'to3.draft.'+id;
 function wipe(){
  generation++;draftN++;
  try{if(account)localStorage.removeItem(draftId(account.user));for(const k of Object.keys(localStorage))if(/^u:.*:drafts$/.test(k)||k==='g:drafts')localStorage.removeItem(k)}catch{}
- account=own=null;peers.clear();files.clear();drafts=Object.create(null);window.stopPrivateRooms?.();return forgetHere()
+ account=own=null;peers.clear();files.clear();drafts=Object.create(null);TOInbox.stop();window.stopPrivateRooms?.();return forgetHere()
 }
 async function saveDraft(){
  const a=account,n=++draftN;if(!a||uid!==a.user)return;
@@ -1919,7 +2011,7 @@ async function start(id){
 }
 async function refresh(){
  const a=account;check(a&&a.user===uid);
- const {data,error}=await SB.rpc('to3_peers');if(error)throw error;
+ const {data,error}=await toWait(SB.rpc('to3_peers'),12000);if(error)throw error;
  const next=new Map();
  for(const r of data){
   const k='to3.pin.'+a.user+'.'+r.peer_id;
@@ -1972,7 +2064,7 @@ async function batch(rows){
 }
 function event(p,cb){
  const g=generation;
- queue=queue.then(async()=>{
+ return queue=queue.then(async()=>{
  if(g!==generation||!account)return;
  if(p.new?.chat_id&&!peers.has(String(p.new.chat_id)))await refresh();
  await decode(p.new);if(g===generation)await cb(p)
@@ -1986,7 +2078,7 @@ async function upload(r,blob){
  if(up.error)throw up.error;
  check(a===account);const res=await SB.from('messages').insert(msg);
  if(res.error){if(res.status>=400&&res.status<500)await bucketAPI.remove([r.media_path]);throw res.error}
- if(a===account)files.set(r.media_path,{r:{...msg},mime:blob.type})
+ if(a===account){files.set(r.media_path,{r:{...msg},mime:blob.type});TOInbox.hint(r.chat_id)}
 }
 async function fetchFile(bucket,path){
  const a=account;
@@ -2154,20 +2246,20 @@ async function loadChats(){const who=uid,epoch=authEpoch;if(!who)return;
 }
 function subscribe(){if(CH)SB.removeChannel(CH);
   const on=(e,t,f)=>({e,t,f});
-  CH=SB.channel('live')
+  const feed=SB.channel('to3feed:'+uid,{config:{private:true}});CH=feed;feed
    .on('postgres_changes',{event:'INSERT',schema:'public',table:'messages'},p=>onMsg(p.new))
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'messages'},p=>{const r=p.new,c=byId(r.chat_id),m=c&&c.m.find(x=>x.id===r.id);if(m){m.legacy=!r._secure&&!r._locked;m.locked=r._locked;const nt=[LB[r.kind],'🎤 Голосовое сообщение'].includes(r.body)?'':(r.body??''),ne=r.edited_at?1:0;if(m.t===nt&&m.ed===ne)return;m.t=nt;m.ed=ne;if(cur===c)msgs();renderList()}})
    .on('postgres_changes',{event:'DELETE',schema:'public',table:'messages'},p=>{chats.forEach(c=>{const n=c.m.length;c.m=c.m.filter(x=>x.id!==p.old.id);if(n!==c.m.length&&cur===c){if(ctx?.id===p.old.id){const ed=ctx.t==='edit';setCtx(null);if(ed)restoreDraft()}msgs()}});renderList()})
    .on('postgres_changes',{event:'UPDATE',schema:'public',table:'chat_members'},p=>{const r=p.new;if(r.user_id===uid)return;const c=byId(r.chat_id);if(!c)return;const np=ts(r.last_read_at);let ch=np!==c.pr;c.pr=np;c.m.forEach(m=>{if(m.k!=='in'){const v=c.pr>=m.ts?1:0;if((m.rd|0)!==v){m.rd=v;ch=1}}});if(!ch)return;if(cur===c&&S.ck)msgs();renderList()})
-   .subscribe()}
+   .subscribe(status=>TOInbox.state(feed,status))}
 async function onMsg(r){if(!uid)return;const c=byId(r.chat_id);
-  if(!c){await loadChats();return renderList()}
+  if(!c){await loadChats();renderList();TOInbox.wake();return}
   const copy=c.m.find(x=>x.id===r.id);
   if(copy){
     if(r.sender_id===uid&&(copy.sending||copy.failed)){toAck(copy);toRepaint(c.id)}
     return
   }
-  const m=mapMsg(r,c);c.m.push(m);
+  const m=mapMsg(r,c);c.m.push(m);if(c.m.length>1&&c.m[c.m.length-2].ts>m.ts)c.m.sort((a,b)=>a.ts-b.ts);
   if(m.k==='in'){if(cur===c){msgs(1);sub();markRead(c)}else{c.u=(c.u||0)+1;if(!c.mute)ping(c.n+': '+(S.prev?pv(m):'Сообщение'))}}
   else if(cur===c){msgs();sub()}
   renderList()}
@@ -2205,7 +2297,14 @@ async function boot(entered=false){
   if(epoch!==authEpoch)return false;
   try{await toWait(loadChats(),18000)}catch(e){if(epoch===authEpoch)toListProblem(true)}
   if(epoch!==authEpoch)return false;
-  try{subscribe()}catch(e){toast('Не удалось подключить обновления. Проверяем сеть…')}
+  try{
+    const {data}=await SB.auth.getSession();
+    if(epoch!==authEpoch)return false;
+    if(data?.session?.access_token)SB.realtime.setAuth(data.session.access_token)
+  }catch{}
+  if(epoch!==authEpoch)return false;
+  TOInbox.start();
+  try{subscribe()}catch(e){TOInbox.wake()}
   cur=null;ctx=null;edit=false;sel.clear();openRw=null;
   $('#app').classList.remove('open','ed','sh','pp');$('#list').classList.remove('edit');$('#q').value='';flt=0;
   $('#p2').classList.remove('sq');$$('#chips button').forEach(b=>{b.classList.toggle('on',b.dataset.f==='0');b.setAttribute('aria-pressed',String(b.dataset.f==='0'))});
@@ -2389,7 +2488,7 @@ async function sendOutgoing(c,m){
     payload.body='🎭 Стикер';payload.media_name=/^grt[0-9]+$/.test(m.stk)?'grt:'+m.stk.slice(3):'stk:'+m.stk
   }
   const result=await toWait(SB.from('messages').insert(await TO3.encode(payload)),24000);
-  error=result.error;
+  error=result.error;if(!error&&owner===uid&&epoch===authEpoch)TOInbox.hint(cid);
   if(error?.code==='23505'&&epoch===authEpoch&&uid===owner){
    const check=await toWait(SB.from('messages').select('id').eq('id',id).eq('chat_id',cid).eq('sender_id',owner).maybeSingle());
    if(!check.error&&check.data?.id===id)error=null
@@ -3501,6 +3600,9 @@ window.stCls=c=>c.saved?'':state(c);
 window.stText=c=>{const k=state(c),t=c&&(left[c.peer]||c.seen);return k==='net'?'в сети':k?'отошёл(а)':t?'был(а) '+when(t):'не в сети'};
 const paint=()=>{if(!$('#app').classList.contains('ed'))renderList();if(cur&&!cur.saved&&!$('#cs').classList.contains('ty'))$('#cs').textContent=(cur.mute?'без звука · ':'')+stText(cur)};
 const rooms=new Map();let stamp=0,who=null;
+window.toRoomHint=id=>{
+ const w=rooms.get(id);if(w?.live)w.ch.send({type:'broadcast',event:'new_message',payload:{changed:true}}).catch(()=>{})
+};
 function unjoin(id){
  const w=rooms.get(id);if(!w)return;rooms.delete(id);delete net[w.peer];SB.removeChannel(w.ch)
 }
@@ -3521,7 +3623,7 @@ function join(){
   ch.on('presence',{event:'sync'},()=>{
    if(rooms.get(id)!==w)return;
    net[peer]=ch.presenceState()[peer];paint()
-  }).on('broadcast',{event:'typing'},()=>{
+  }).on('broadcast',{event:'new_message'},()=>{if(rooms.get(id)===w)TOInbox.wake()}).on('broadcast',{event:'typing'},()=>{
    if(rooms.get(id)!==w||cur?.id!==id)return;
    const node=$('#cs');node.textContent='печатает…';node.classList.add('ty');clearTimeout(w.timer);
    w.timer=setTimeout(()=>{if(cur?.id===id){node.classList.remove('ty');sub()}},3300)
@@ -3939,12 +4041,13 @@ const lr=loadChats;loadChats=async function(){await lr();if(!uid||!chats.length)
 const sy=()=>{if(!uid||!cur||cur.ai)return;cur.m.forEach(m=>{const e=m.re||null;if(e===(m._re||null))return;m._re=e;
  (e?SB.from('message_reactions').upsert({message_id:m.id,chat_id:cur.id,user_id:uid,emoji:e},{onConflict:'message_id,user_id'}):SB.from('message_reactions').delete().eq('message_id',m.id).eq('user_id',uid)).then(bad)})};
 window.rxSync=sy;const _m=msgs;msgs=f=>{_m(f);sy()};
+window.toStopRx=()=>{if(CR)SB.removeChannel(CR);CR=null};
 const rxSub=()=>{if(CR)SB.removeChannel(CR);
  const ap=(r,del)=>{if(!uid)return;const [c,m]=findM(r.message_id);if(!m)return;
   if(r.user_id===uid){m.re=del?null:r.emoji;m._re=m.re}else m.pre=del?null:r.emoji;
   if(cur===c)rxPaint(m)};
  const ev=e=>({event:e,schema:'public',table:'message_reactions'});
- CR=SB.channel('rx').on('postgres_changes',ev('INSERT'),p=>ap(p.new)).on('postgres_changes',ev('UPDATE'),p=>ap(p.new)).on('postgres_changes',ev('DELETE'),p=>ap(p.old,1)).subscribe()};
+ CR=SB.channel('to3rx:'+uid,{config:{private:true}}).on('postgres_changes',ev('INSERT'),p=>ap(p.new)).on('postgres_changes',ev('UPDATE'),p=>ap(p.new)).on('postgres_changes',ev('DELETE'),p=>ap(p.old,1)).subscribe()};
 const sb=subscribe;subscribe=function(){sb();rxSub()};
 })();
 </script>
@@ -5801,7 +5904,7 @@ async function go(away,force){
    const have=new Set(c.m.map(m=>m.id)),keep=o.m.filter(m=>!have.has(m.id)&&m.k!=='in'&&(m.up||now-m.ts<25000));
    if(keep.length){c.m.push(...keep);c.m.sort((a,b)=>a.ts-b.ts)}});
   if(cur){cur=byId(cur.id)||cur;cur.u=0}
-  if(!CH||CH.state!=='joined')subscribe();
+  if(!CH||CH.state==='closed'||CH.state==='errored')subscribe();TOInbox.wake();
   renderList();
   if(cur&&cur.id===id&&msig(cur)!==before){const l=cur.m[cur.m.length-1];const box=document.getElementById('msgs'),gap=box.scrollHeight-box.scrollTop,up=gap-box.clientHeight>80;msgs();sub();if(up)box.scrollTop=box.scrollHeight-gap;if(l&&l.k==='in')markRead(cur)}
  }catch(e){}finally{busy=0;lastRun=Date.now()}
