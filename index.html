@@ -1775,7 +1775,7 @@ const draftId=id=>'to3.draft.'+id;
 function wipe(){
  generation++;draftN++;
  try{if(account)localStorage.removeItem(draftId(account.user));for(const k of Object.keys(localStorage))if(/^u:.*:drafts$/.test(k)||k==='g:drafts')localStorage.removeItem(k)}catch{}
- account=own=null;peers.clear();files.clear();drafts=Object.create(null);window.stopPrivateRooms?.()
+ account=own=null;peers.clear();files.clear();drafts=Object.create(null);window.stopPrivateRooms?.();return forgetHere()
 }
 async function saveDraft(){
  const a=account,n=++draftN;if(!a||uid!==a.user)return;
@@ -1785,32 +1785,127 @@ async function saveDraft(){
   if(n===draftN&&a===account)localStorage.setItem(k,out)
  }catch{toast('Черновик доступен до закрытия страницы')}
 }
-function promptKey(fresh,code,name){
+// The session is checked by getUser() before boot enters this flow.
+async function deviceContext(id,pub){
+ try{
+  const {data,error}=await SB.auth.getSession(),session=data?.session;
+  if(error||session?.user?.id!==id)return null;
+  const claims=JSON.parse(D.decode(un(session.access_token.split('.')[1])));
+  if(claims.sub!==id||!claims.session_id)return null;
+  return JSON.stringify(['TO3/browser/1',id,pub,claims.session_id])
+ }catch{return null}
+}
+function deviceStore(mode,item){
+ return new Promise((ok,fail)=>{
+  const req=indexedDB.open('TO3-session-v1',1);
+  let retired=false,tx;
+  const cancel=()=>{retired=true;try{tx?.abort()}catch{}fail(Error('Хранилище браузера недоступно'))};
+  const timer=setTimeout(cancel,3000);
+  req.onblocked=req.onerror=()=>{clearTimeout(timer);cancel()};
+  req.onupgradeneeded=()=>req.result.createObjectStore('local');
+  req.onsuccess=()=>{
+   const db=req.result;
+   if(retired){db.close();return}
+   db.onversionchange=()=>db.close();
+   try{
+    tx=db.transaction('local',mode==='read'?'readonly':'readwrite');
+    const s=tx.objectStore('local');
+    const op=mode==='read'?s.get('session'):mode==='save'?s.put(item,'session'):s.delete('session');
+    tx.oncomplete=()=>{clearTimeout(timer);db.close();ok(op.result)};
+    tx.onabort=()=>{clearTimeout(timer);db.close();fail(tx.error||Error())}
+   }catch(e){clearTimeout(timer);db.close();fail(e)}
+  }
+ })
+}
+async function rememberHere(code,binding){
+ const key=await C.generateKey({name:'AES-GCM',length:256},false,['encrypt','decrypt']);
+ const box=await seal(key,un(code),binding);
+ await deviceStore('save',{key,box});
+ const v=await deviceStore('read');
+ check(v.key.extractable===false&&pack(await read(v.key,v.box,binding))===code)
+}
+async function forgetHere(){
+ try{await deviceStore('remove')}catch{}
+}
+async function localIdentity(row,binding){
+ if(!row||!binding)return null;
+ try{
+  const v=await deviceStore('read');
+  if(!v||v.key?.extractable!==false)return null;
+  const secret=await read(v.key,v.box,binding);
+  return await recover(row,pack(secret))
+ }catch{return null}
+}
+function keyError(err){
+ const id=String(err?.code||'');
+ const help={
+  '2201B':'В базе осталась ошибка проверки ключа. Выполните TO-Key-Fix.sql в Supabase.',
+  '42501':'Сервер отклонил доступ к ключам. Проверьте права и политики to3_keys.',
+  '23514':'Сервер отклонил формат ключа. Проверьте ограничения to3_keys.',
+  '23505':'Ключ уже создан в другом окне. Обновите страницу и введите ранее сохранённый ключ.',
+  'PGRST205':'Таблица ключей недоступна. Проверьте установку TO Secure.'
+ };
+ return (help[id]||'Не удалось подтвердить сохранение. Проверьте соединение и повторите попытку.')+(/^[0-9A-Z]{5,10}$/.test(id)?' ('+id+')':'')
+}
+async function readKey(id){
+ const r=await toWait(SB.from('to3_keys').select('user_id,pub,backup').eq('user_id',id).maybeSingle());
+ if(r.error)throw r.error;
+ if(r.data)check(r.data.user_id===id);
+ return r.data
+}
+async function confirmKey(candidate){
+ let problem;
+ try{
+  const r=await toWait(SB.from('to3_keys').insert(candidate));problem=r.error
+ }catch(e){problem=e}
+ // Verify a lost response and a concurrent first login without replacing an existing key.
+ let actual;
+ try{actual=await readKey(candidate.user_id)}catch(e){throw problem||e}
+ if(!actual)throw problem||Error();
+ return actual
+}
+function promptKey(fresh,code,name,notice='',remember=true){
  return new Promise(resolve=>{
- const d=document.createElement('dialog');d.className='to3modal';d.innerHTML='<form><small>TO &nbsp; / &nbsp; ЗАЩИТА ПЕРЕПИСКИ</small><h2></h2><p></p><input required spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Личный ключ"><button type="button" class="copy">Скопировать ключ</button><label><input type="checkbox" required> Я сохранил ключ в безопасном месте</label><div><button type="button" class="quit">Выйти</button><button type="submit">Продолжить</button></div></form>';
- const q=s=>d.querySelector(s),i=q('input');
+ const d=document.createElement('dialog');d.className='to3modal';d.innerHTML='<form><small>TO &nbsp; / &nbsp; ЗАЩИТА ПЕРЕПИСКИ</small><h2></h2><p></p><input required spellcheck="false" autocapitalize="off" autocomplete="off" aria-label="Личный ключ"><button type="button" class="copy">Скопировать ключ</button><label class="safe"><input type="checkbox" required> Я сохранил ключ в безопасном месте</label><label><input type="checkbox" class="keep"> Открывать чаты автоматически до выхода из аккаунта</label><p role="alert" style="color:#ffb5ad"></p><div><button type="button" class="quit">Выйти</button><button type="submit">Продолжить</button></div></form>';
+ const q=s=>d.querySelector(s),i=q('input'),keep=q('.keep');
+ keep.checked=remember;
  q('h2').textContent=fresh?'Сохраните личный ключ':'Введите личный ключ';
- q('p').textContent='@'+name+' · '+(fresh?'Ключ понадобится после перезагрузки и на других устройствах. Сохраните его в менеджере паролей. Потерянный ключ восстановить нельзя.':'Введите ключ из 43 символов, который вы сохранили при первом входе. Это не пароль аккаунта.');
+ q('p').textContent='@'+name+' · '+(fresh?'Сохраните ключ в менеджере паролей. Он понадобится после выхода, очистки браузера или на новом устройстве. Восстановить его нельзя.':'Введите сохранённый ключ из 43 символов. На общем компьютере отключите автоматическую разблокировку.');
+ if(notice){q('[role=alert]').textContent=notice;q('[type=submit]').textContent='Повторить'}else q('[role=alert]').remove();
  if(fresh){i.value=code;i.readOnly=true;q('.copy').onclick=async()=>{i.select();try{await navigator.clipboard.writeText(code);q('.copy').textContent='Скопировано'}catch{q('.copy').textContent='Выделено для копирования'}}}
- else{i.type='password';i.placeholder='Личный ключ';q('.copy').remove();q('label').remove()}
+ else{i.type='password';i.placeholder='Личный ключ';q('.copy').remove();q('.safe').remove()}
  function done(v){i.value='';d.close();d.remove();resolve(v)}
- q('form').onsubmit=e=>{e.preventDefault();done(fresh?code:i.value.trim())};q('.quit').onclick=()=>done(null);d.oncancel=e=>{e.preventDefault();done(null)};
+ q('form').onsubmit=e=>{e.preventDefault();done({code:fresh?code:i.value.trim(),remember:keep.checked})};
+ q('.quit').onclick=()=>done(null);d.oncancel=e=>{e.preventDefault();done(null)};
  document.body.append(d);d.showModal();if(!fresh)i.focus()
  })
 }
 async function start(id){
  if(account?.user===id)return;
- const r=await SB.from('to3_keys').select('user_id,pub,backup').eq('user_id',id).maybeSingle();
- if(r.error)throw Error('Нет доступа к ключам TO. Проверьте установку TO-Secure.sql.');
- let row=r.data,a;
- for(;;){
- const code=await promptKey(!row,row?'':pack(rand(32)),me.u);
- if(code===null){await SB.auth.signOut({scope:'local'});location.reload();throw Error('Вход отменён')}
- if(!row){
-  row=await create(id,code);
-  const x=await SB.from('to3_keys').insert(row);if(x.error)throw Error('Ключ не сохранён. Повторите вход.');
- }
- try{check(/^[A-Za-z0-9_-]{43}$/.test(code)&&pack(un(code))===code);a=await recover(row,code);break}catch{toast('Ключ не подходит');alert('Ключ не подходит для этого аккаунта. Проверьте сохранённый ключ.')}
+ let row;
+ try{row=await readKey(id)}catch(e){throw Error(keyError(e))}
+ let binding=row?await deviceContext(id,row.pub):null;
+ let a=await localIdentity(row,binding),pending=null,notice='',remember=true;
+ let freshCode=row?'':pack(rand(32));
+ while(!a){
+  const ans=await promptKey(!row,freshCode,me.u,notice,remember);
+  if(!ans){await forgetHere();await SB.auth.signOut({scope:'local'});location.reload();throw Error('Вход отменён')}
+  check(uid===id);const code=ans.code;remember=ans.remember;
+  if(!row){
+   pending=pending||await create(id,code);
+   try{row=await confirmKey(pending)}catch(e){notice=keyError(e);continue}
+   binding=await deviceContext(id,row.pub);freshCode='';
+   if(row.pub!==pending.pub||row.backup!==pending.backup){
+    notice='Для аккаунта уже существует ключ. Введите исходный ключ.';continue
+   }
+  }
+  try{check(/^[A-Za-z0-9_-]{43}$/.test(code)&&pack(un(code))===code);a=await recover(row,code)}
+  catch{notice='Ключ не подходит для этого аккаунта. Проверьте сохранённый ключ.';continue}
+  check(uid===id);
+  if(remember){
+    try{check(binding);await rememberHere(code,binding)}
+    catch{await forgetHere();alert('Чаты открыты. Браузер не смог запомнить ключ. После перезагрузки введите его снова.')}
+  }else await forgetHere()
  }
  check(uid===id);const mine=await root(a,id,a.pub);
  account=a;own=mine;peers.clear();files.clear();drafts=Object.create(null);
@@ -2135,7 +2230,7 @@ async function startSession(){
   await VAULT.ready();
   const r=await toWait(SB.auth.getSession(),10000);
   if(r.error)throw r.error;
-  if(r.data?.session)await boot();else renderAuth()
+  if(r.data?.session)await boot();else{await TO3.wipe();renderAuth()}
  }catch(e){showAuthError('Не удалось проверить сеанс. Попробуйте ещё раз.')}
 }
 async function submitAuth(){
@@ -2181,7 +2276,7 @@ async function logout(){
   if(cur)back();if(rec)stopRec(0);
   closeSP();hideMv();
   const r=await SB.auth.signOut();
-  if(r?.error)throw r.error;TO3.wipe();
+  if(r?.error)throw r.error;await TO3.wipe();
   authEpoch++;if(CH)SB.removeChannel(CH);CH=null;
   for(const item of Object.values(URLS))if(item.u?.startsWith('blob:'))URL.revokeObjectURL(item.u);
   for(const key of Object.keys(URLS))delete URLS[key];
@@ -3941,7 +4036,7 @@ const pinHash=async(v,salt)=>btoa(String.fromCharCode(...new Uint8Array(await cr
 const pinSet=async v=>{await VAULT.enable(v);set('tp-pin-n',null);set('tp-pin-wait',null)};
 const pinOk=async v=>{const p=get('tp-pin')||'';if(p.startsWith('v1:'))return VAULT.unlock(v);
  const [,salt,h]=p.split(':'),ok=p.startsWith('h1:')?await pinHash(v,salt)===h:v===p;if(ok)await VAULT.enable(v);return ok};
-const pinOut=async()=>{if(VAULT.locked()){try{const w=await navigator.serviceWorker.getRegistration(),x=await w.pushManager.getSubscription();await x.unsubscribe()}catch(e){}TO3.wipe();VAULT.wipe();set('tp-pin-n',null);set('tp-pin-wait',null);location.reload();return true}const r=await SB.auth.signOut();if(r&&r.error){toast('Нет связи, выйти не получилось');return false}TO3.wipe();set('tp-pin',null);set('tp-pin-n',null);set('tp-pin-wait',null);location.reload();return true};
+const pinOut=async()=>{if(VAULT.locked()){try{const w=await navigator.serviceWorker.getRegistration(),x=await w.pushManager.getSubscription();await x.unsubscribe()}catch(e){}await TO3.wipe();VAULT.wipe();set('tp-pin-n',null);set('tp-pin-wait',null);location.reload();return true}const r=await SB.auth.signOut();if(r&&r.error){toast('Нет связи, выйти не получилось');return false}await TO3.wipe();set('tp-pin',null);set('tp-pin-n',null);set('tp-pin-wait',null);location.reload();return true};
 const lock=()=>{const pin=get('tp-pin');if(!pin||document.getElementById('tpl'))return;hide();
   const len=pin.startsWith('v1:')?+pin.split(':')[1]:4;
  const d=document.createElement('div');d.id='tpl';d.style.zIndex=2147483647;d.innerHTML='<span>Введите ПИН-код</span><input inputmode="numeric" type="password" maxlength="'+len+'" aria-label="ПИН-код"><button>Забыли ПИН? Выйти из аккаунта</button>';
