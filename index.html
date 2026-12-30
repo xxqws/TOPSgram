@@ -2713,7 +2713,8 @@ OTHER DEALINGS IN THE FONT SOFTWARE.
 <div id="splash" role="status" aria-label="Загрузка">
 <div class="sb-stage" aria-hidden="true"><div class="sb-shadow"></div><div class="sb-hop"><div class="sb-ball"><div class="sb-eyes"><i class="sb-eye l"></i><i class="sb-eye r"></i></div></div></div></div><p>Загружаем чаты…</p><button type="button" hidden onclick="location.reload()">Обновить</button></div><script>(()=>{const el=document.getElementById("splash"),t0=Date.now();
 let done=0;window.splashDone=()=>{if(done)return;done=1;setTimeout(()=>{el.classList.add('out');setTimeout(()=>el.remove(),500)},Math.max(0,1300-(Date.now()-t0)))};
-setTimeout(()=>{const p=el.querySelector("p"),b=el.querySelector("button");if(p&&b&&document.body.contains(el)){p.textContent="Подключаемся к чатам…";b.hidden=false}},20000);setTimeout(window.splashDone,90000);})();
+setTimeout(()=>{const p=el.querySelector("p"),b=el.querySelector("button");if(p&&b&&document.body.contains(el)){p.textContent="Подключаемся к чатам…";b.hidden=false}},20000);
+/* Не удаляем splash принудительно: при медленном Auth приложение не должно превращаться в белый экран. */})();
 </script>
 <svg width="0" height="0" style="position:absolute"><defs>
 <symbol id="search" viewBox="0 0 24 24"><path d="M18 10.8a7.2 7.2 0 1 1-14.400 0 7.2 7.2 0 1 1 14.400 0ZM16.2 16.2 20.6 20.6" style="fill:none!important;stroke:currentColor!important;stroke-width:2.7px!important;stroke-linecap:round!important;stroke-linejoin:round!important"/></symbol>
