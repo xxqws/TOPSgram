@@ -4076,8 +4076,13 @@ function showAuthError(message){
 async function boot(entered=false){
  const epoch=++authEpoch;
  try{
-  const {data,error}=await toWait(SB.auth.getUser());
+  let authCheck=await toWait(SB.auth.getUser());
+  if(authCheck.error||!authCheck.data?.user){
+    try{await toWait(SB.auth.refreshSession(),12000)}catch{}
+    authCheck=await toWait(SB.auth.getUser(),12000);
+  }
   if(epoch!==authEpoch)return false;
+  const {data,error}=authCheck;
   const user=data?.user;
   if(!user||error)throw Error('session');
   const [p,st]=await toWait(Promise.all([SB.from('profiles').select('*').eq('id',user.id).single(),SB.from('user_settings').select('*').eq('user_id',user.id).single()]));
@@ -4098,7 +4103,10 @@ async function boot(entered=false){
   try{
     const {data}=await SB.auth.getSession();
     if(epoch!==authEpoch)return false;
-    if(data?.session?.access_token)SB.realtime.setAuth(data.session.access_token)
+    if(data?.session?.access_token){
+      SB.realtime.setAuth(data.session.access_token);
+      try{if(!SB.realtime.isConnected())SB.realtime.connect()}catch{}
+    }
   }catch{}
   if(epoch!==authEpoch)return false;
   TOInbox.start();
