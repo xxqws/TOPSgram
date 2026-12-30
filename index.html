@@ -3971,7 +3971,7 @@ return{locked,ready:()=>locked()?need():Promise.resolve(),
  async disable(){if(enc(g(K))){if(!key)return false;s(K,await plain())}s('tp-pin',null);return true},
  wipe(){s(K,null);s('tp-pin',null)}}})();
 const SB=supabase.createClient('https://qhxiovvrxwfrwwhyzsnn.supabase.co','sb_publishable_YbzW9JmoKMwQ8a6HgslvZw_O9GULP2R',{global:{fetch:AUTH.fetch},auth:{storage:VAULT}});AUTH.wrap(SB);
-let uid=null,CH=null,syT=null;
+var uid=null,CH=null,syT=null;
 function toListProblem(failed){
  let el=$('#toLoadError');
  if(failed&&!el){
@@ -3981,7 +3981,7 @@ function toListProblem(failed){
  if(el)el.hidden=!failed;
 }
 /* Не меняем три независимые настройки уведомлений при выборе статуса. */
-let toPresence=0;
+var toPresence=0;
 function toSetPresence(v){
  toPresence=[0,1,2,3].includes(v)?v:0;
  put('presence',toPresence);S.st=toPresence===3?0:1;
@@ -4004,7 +4004,7 @@ function chooseStatus(v){
 const chk=r=>{if(r&&r.error)toast('Ошибка: '+r.error.message)};
 const em=u=>u.toLowerCase()+'@messenger.app';
 const ts=x=>Date.parse(x)||0;
-let mapMsg=(r,c)=>({id:r.id,legacy:!r._secure&&!r._locked,locked:r._locked,voice:r.kind==='voice'?1:0,d:r.duration,path:r.media_path,t:r.kind==='voice'?'':(r.body??''),ts:ts(r.created_at),k:r.sender_id===uid?undefined:'in',rd:c&&c.pr>=ts(r.created_at)?1:0,rp:r.reply_to||null,ed:r.edited_at?1:0});
+var mapMsg=(r,c)=>({id:r.id,legacy:!r._secure&&!r._locked,locked:r._locked,voice:r.kind==='voice'?1:0,d:r.duration,path:r.media_path,t:r.kind==='voice'?'':(r.body??''),ts:ts(r.created_at),k:r.sender_id===uid?undefined:'in',rd:c&&c.pr>=ts(r.created_at)?1:0,rp:r.reply_to||null,ed:r.edited_at?1:0});
 
 function syncAll(){if(!uid)return;
   chats.forEach(c=>{if(!!c.pin!==c._p||!!c.mute!==c._m){c._p=!!c.pin;c._m=!!c.mute;SB.from('chat_members').update({pinned:c._p,muted:c._m}).eq('chat_id',c.id).eq('user_id',uid).then(chk)}});
