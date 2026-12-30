@@ -4133,7 +4133,13 @@ async function startSession(){
   const r=await toWait(SB.auth.getSession(),10000);
   if(r.error)throw r.error;
   if(r.data?.session)await boot();else{await TO3.wipe();renderAuth()}
- }catch(e){showAuthError('Не удалось проверить сеанс. Попробуйте ещё раз.')}
+ }catch(e){
+  const msg=String(e?.message||e||'');
+  if(/refresh token not found|invalid refresh token|session not found|refresh_token_not_found/i.test(msg)){
+    try{VAULT.removeItem('sb-qhxiovvrxwfrwwhyzsnn-auth-token');await TO3.wipe()}catch{}
+    try{renderAuth();window.splashDone?.()}catch{showAuthError('Сеанс истёк. Войдите снова.')}
+  }else showAuthError('Не удалось проверить сеанс. Попробуйте ещё раз.')
+}
 }
 async function submitAuth(){
  if(authBusy||TG.k!=='p')return;
