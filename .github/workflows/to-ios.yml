@@ -1,0 +1,37 @@
+name: TO iOS IPA
+on:
+  push:
+    branches:
+      - to-ios-build-20261231
+    paths:
+      - '.github/workflows/to-ios.yml'
+      - 'ios-build/**'
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Restore iOS source
+        run: |
+          set -Eeuo pipefail
+          mkdir -p "$RUNNER_TEMP/to-ios"
+          cat ios-build/archive.part* | base64 -D > "$RUNNER_TEMP/to-ios.zip"
+          echo "0c081e1e2be99a8f78c9d7ede673c3f254f3a89a00269a273d6305dea4464368  $RUNNER_TEMP/to-ios.zip" | shasum -a 256 -c
+          unzip -q "$RUNNER_TEMP/to-ios.zip" -d "$RUNNER_TEMP/to-ios"
+          chmod +x "$RUNNER_TEMP/to-ios/scripts/build-ipa.sh"
+      - name: Build unsigned device IPA
+        run: |
+          xcodebuild -version
+          "$RUNNER_TEMP/to-ios/scripts/build-ipa.sh" unsigned
+          mkdir -p "$GITHUB_WORKSPACE/ipa-output"
+          cp "$RUNNER_TEMP/to-ios/build/TO-unsigned.ipa" "$GITHUB_WORKSPACE/ipa-output/TO-unsigned.ipa"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: TO-iOS-unsigned
+          path: ipa-output/TO-unsigned.ipa
+          if-no-files-found: error
+          retention-days: 7
